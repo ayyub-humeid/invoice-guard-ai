@@ -104,7 +104,7 @@ export default function ContractShow({ contract, items }: Props) {
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        
+
         // Parse JSON rules before sending
         const parsedData = { ...form.data };
         parsedData.lines = parsedData.lines.map(line => ({
@@ -172,8 +172,8 @@ export default function ContractShow({ contract, items }: Props) {
                                 value={form.data.status}
                                 onChange={(e) => form.setData('status', e.target.value)}
                             >
-                                <option value="active">Active</option>
-                                <option value="inactive">Inactive</option>
+                                <option value="active"> {t('contracts.active')}</option>
+                                <option value="inactive">{t('contracts.inactive')}</option>
                             </Select>
                         </div>
                     </div>
