@@ -1,0 +1,33 @@
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class ItemRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        $itemId = $this->route('item')?->id;
+
+        return [
+            'name'              => ['required', 'string', 'max:255'],
+            'sku'               => [
+                'nullable', 'string', 'max:50',
+                Rule::unique('items', 'sku')->ignore($itemId),
+            ],
+            'base_uom'          => [
+                'required',
+                Rule::in(['piece', 'carton', 'box', 'bag', 'kg', 'gram', 'liter', 'ml', 'bottle', 'unit']),
+            ],
+            'uom_conversions'   => ['nullable', 'array'],
+            'uom_conversions.*' => ['numeric', 'min:0.001'],
+        ];
+    }
+}
