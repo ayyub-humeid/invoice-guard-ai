@@ -3,8 +3,10 @@ import { FlashMessage } from '@/Components/FlashMessage';
 import { cn } from '@/lib/utils';
 import { useTranslate } from '@/lib/useTranslate';
 import { LanguageToggle } from '@/Components/LanguageToggle';
-import { Package, Users, FileText } from 'lucide-react';
+import { Package, Users, FileText, LayoutDashboard, Receipt, Archive, LogOut, User as UserIcon } from 'lucide-react';
 import type { PageProps } from '@/types';
+import { Button } from '@/Components/ui/Button';
+import { useState, useRef, useEffect } from 'react';
 
 interface AppLayoutProps {
     children: React.ReactNode;
@@ -15,15 +17,31 @@ export default function AppLayout({ children, title }: AppLayoutProps) {
     const { flash, auth } = usePage<PageProps>().props;
     const currentPath = typeof window !== 'undefined' ? window.location.pathname : '';
     const t = useTranslate();
+    const isRtl = document.documentElement.dir === 'rtl';
+    const [dropdownOpen, setDropdownOpen] = useState(false);
+    const dropdownRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+                setDropdownOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
 
     const navItems = [
+        { href: '/dashboard', label: t('nav.dashboard') || 'Dashboard', icon: LayoutDashboard },
+        { href: '/invoices', label: t('nav.invoices') || 'Invoices', icon: Receipt },
         { href: '/vendors', label: t('nav.vendors'), icon: Users },
         { href: '/items', label: t('nav.items'), icon: Package },
         { href: '/contracts', label: t('nav.contracts'), icon: FileText },
+        { href: '/inventory', label: t('nav.inventory') || 'Inventory', icon: Archive },
     ];
 
     return (
-        <div className="flex min-h-screen">
+        <div className="flex min-h-screen rtl:flex-row-reverse bg-surface">
             {/* ── Sidebar ── */}
             <aside className="fixed inset-y-0 start-0 z-40 flex w-56 flex-col bg-surface-nav">
                 {/* Logo */}
@@ -56,12 +74,6 @@ export default function AppLayout({ children, title }: AppLayoutProps) {
                         );
                     })}
                 </nav>
-
-                {/* User info */}
-                <div className="border-t border-white/10 px-5 py-3">
-                    <p className="text-xs text-on-nav font-medium truncate">{auth.user.name}</p>
-                    <p className="text-xs text-on-nav/70 truncate">{auth.user.email}</p>
-                </div>
             </aside>
 
             {/* ── Main content ── */}
@@ -73,6 +85,39 @@ export default function AppLayout({ children, title }: AppLayoutProps) {
                     </div>
                     <div className="flex items-center gap-4">
                         <LanguageToggle />
+                        
+                        <div className="relative" ref={dropdownRef}>
+                            <Button 
+                                variant="ghost" 
+                                className="flex flex-col items-start gap-0 h-auto py-1 px-3"
+                                onClick={() => setDropdownOpen(!dropdownOpen)}
+                            >
+                                <span className="text-xs text-primary font-medium truncate">{auth.user.name}</span>
+                                <span className="text-[10px] text-secondary truncate">{auth.user.email}</span>
+                            </Button>
+                            
+                            {dropdownOpen && (
+                                <div className="absolute end-0 mt-2 w-48 rounded-md shadow-lg bg-surface-raised ring-1 ring-black ring-opacity-5 z-50 py-1">
+                                    <Link 
+                                        href="/profile/settings" 
+                                        className="flex items-center gap-2 px-4 py-2 text-sm text-primary hover:bg-surface w-full"
+                                        onClick={() => setDropdownOpen(false)}
+                                    >
+                                        <UserIcon className="h-4 w-4" />
+                                        {t('auth.profile_settings') || 'Profile Settings'}
+                                    </Link>
+                                    <Link 
+                                        href="/logout" 
+                                        method="post" 
+                                        as="button" 
+                                        className="flex items-center gap-2 px-4 py-2 text-sm text-danger hover:bg-surface w-full text-start"
+                                    >
+                                        <LogOut className="h-4 w-4" />
+                                        {t('auth.logout') || 'Logout'}
+                                    </Link>
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </header>
 

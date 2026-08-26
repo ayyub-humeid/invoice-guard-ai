@@ -2,6 +2,8 @@ export interface User {
     id: number;
     name: string;
     email: string;
+    two_factor_confirmed_at: string | null;
+    has_password: boolean;
 }
 
 export interface Vendor {

@@ -11,17 +11,39 @@ class HandleInertiaRequests extends Middleware
 
     public function share(Request $request): array
     {
+        $user = $request->user();
+
         return [
             ...parent::share($request),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $user ? array_merge($user->toArray(), [
+                    'two_factor_confirmed_at' => $user->two_factor_confirmed_at?->toISOString(),
+                    'has_password' => $user->password !== null,
+                ]) : null,
             ],
             'flash' => [
-                'success' => fn () => $request->session()->get('success'),
-                'error'   => fn () => $request->session()->get('error'),
+                'success' => function () use ($request) {
+                    if ($request->session()->has('success')) {
+                        return $request->session()->get('success');
+                    }
+
+                    $status = $request->session()->get('status');
+                    if (!$status) {
+                        return null;
+                    }
+
+                    $translationKey = 'app.status.' . $status;
+                    $translated = __($translationKey);
+
+                    // If __() returns the key itself, the translation doesn't exist;
+                    // fall back to the raw status string (human-readable slug).
+                    return $translated !== $translationKey ? $translated : $status;
+                },
+                'error' => fn () => $request->session()->get('error'),
             ],
             'translations' => __('app'),
             'locale' => app()->getLocale(),
         ];
     }
 }
+
