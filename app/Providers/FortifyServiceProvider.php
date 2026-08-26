@@ -39,6 +39,29 @@ class FortifyServiceProvider extends ServiceProvider
             return \Inertia\Inertia::render('Auth/Login');
         });
 
+        Fortify::registerView(function () {
+            return \Inertia\Inertia::render('Auth/Register');
+        });
+
+        Fortify::requestPasswordResetLinkView(function () {
+            return \Inertia\Inertia::render('Auth/ForgotPassword');
+        });
+
+        Fortify::resetPasswordView(function (Request $request) {
+            return \Inertia\Inertia::render('Auth/ResetPassword', [
+                'email' => $request->input('email'),
+                'token' => $request->route('token'),
+            ]);
+        });
+
+        Fortify::twoFactorChallengeView(function () {
+            return \Inertia\Inertia::render('Auth/TwoFactorChallenge');
+        });
+
+        Fortify::confirmPasswordView(function () {
+            return \Inertia\Inertia::render('Auth/ConfirmPassword');
+        });
+
         RateLimiter::for('login', function (Request $request) {
             $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
 
