@@ -3,7 +3,9 @@
 use App\Http\Controllers\ContractController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\VendorController;
+use App\Http\Controllers\Auth\SocialiteController;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 Route::get('/', function () {
     return redirect('/vendors');
@@ -16,7 +18,10 @@ Route::get('/language/{locale}', function ($locale) {
     return back();
 });
 
-Route::middleware('auth')->group(function () {
+Route::get('/auth/google', [SocialiteController::class, 'redirect'])->name('google.login');
+Route::get('/auth/google/callback', [SocialiteController::class, 'callback']);
+
+Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('vendors', VendorController::class)
         ->only(['index', 'store', 'update', 'destroy']);
 
@@ -25,4 +30,9 @@ Route::middleware('auth')->group(function () {
 
     Route::resource('contracts', ContractController::class)
         ->only(['index', 'show', 'store', 'update', 'destroy']);
+
+    Route::get('/profile/settings', function () {
+        return Inertia::render('Profile/Settings');
+    })->name('profile.settings');
 });
+
