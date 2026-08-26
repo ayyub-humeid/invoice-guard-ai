@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ContractController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\VendorController;
 use Illuminate\Support\Facades\Route;
@@ -21,4 +22,7 @@ Route::middleware('auth')->group(function () {
 
     Route::resource('items', ItemController::class)
         ->only(['index', 'store', 'update', 'destroy']);
+
+    Route::resource('contracts', ContractController::class)
+        ->only(['index', 'show', 'store', 'update', 'destroy']);
 });
