@@ -6,13 +6,20 @@ return [
         'vendors' => 'الموردون',
         'items' => 'المنتجات',
         'contracts' => 'العقود',
+        'dashboard' => 'لوحة التحكم',
+        'invoices' => 'الفواتير',
+        'inventory' => 'المخزون'
     ],
 
     // ── Shared ──
     'actions' => 'الإجراءات',
+    'enable' => 'تفعيل',
+    'disable' => 'تعطيل',
     'save' => 'حفظ',
     'cancel' => 'إلغاء',
+    'confirm' => 'تأكيد',
     'close' => 'إغلاق',
+    'regenerate_recovery_codes' => 'تجديد رموز الاسترداد',
     'delete' => 'حذف',
     'edit' => 'تعديل',
     'create' => 'إضافة',
@@ -20,6 +27,8 @@ return [
     'confirm_delete' => 'هل أنت متأكد من حذف هذا العنصر؟',
     'no_results' => 'لا توجد نتائج.',
     'showing' => 'عرض :from إلى :to من :total',
+    'Welcome to Invoice Guard' => 'مرحباً بك في Invoice Guard',
+    'Your intelligent partner for invoice and contract management.' => 'شريكك الذكي لإدارة الفواتير والعقود.',
 
     // ── Auth ──
     'auth' => [
@@ -29,9 +38,55 @@ return [
         'password' => 'كلمة المرور',
         'remember' => 'تذكرني',
         'forgot_password' => 'نسيت كلمة المرور؟',
+        'forgot_password_desc' => 'أدخل بريدك الإلكتروني لتلقي رابط إعادة تعيين كلمة المرور.',
         'logging_in' => 'جاري التحقق...',
         'hero_title' => 'اكتشف تجاوزات الموردين',
         'hero_desc' => 'قم بتسجيل الدخول إلى حسابك لمطابقة الفواتير مع أسعار العقود بكل سهولة.',
+        'register' => 'إنشاء حساب',
+        'register_desc' => 'تسجيل مستخدم جديد',
+        'name' => 'الاسم',
+        'confirm_password' => 'تأكيد كلمة المرور',
+        'registering' => 'جاري التسجيل...',
+        'already_have_account' => 'لديك حساب بالفعل؟',
+        'sending' => 'جاري الإرسال...',
+        'email_password_reset_link' => 'إرسال رابط استعادة كلمة المرور',
+        'back_to_login' => 'العودة لتسجيل الدخول',
+        'reset_password' => 'إعادة تعيين كلمة المرور',
+        'resetting' => 'جاري التعيين...',
+        'confirming' => 'جاري التأكيد...',
+        'confirm' => 'تأكيد',
+        'confirm_password_desc' => 'هذه منطقة آمنة. يرجى تأكيد كلمة المرور الخاصة بك قبل المتابعة.',
+        'two_factor' => 'المصادقة الثنائية',
+        'two_factor_desc' => 'يرجى تأكيد الوصول إلى حسابك عن طريق إدخال رمز المصادقة المقدم من تطبيق المصادقة الخاص بك.',
+        'two_factor_recovery_desc' => 'يرجى تأكيد الوصول إلى حسابك عن طريق إدخال أحد رموز الاسترداد الخاصة بك.',
+        'code' => 'الرمز',
+        'recovery_code' => 'رمز الاسترداد',
+        'use_auth_code' => 'استخدام رمز مصادقة',
+        'use_recovery_code' => 'استخدام رمز استرداد',
+        'authenticating' => 'جاري المصادقة...',
+        'logout' => 'تسجيل الخروج',
+        'profile_settings' => 'إعدادات الحساب',
+        'or_continue_with' => 'أو المتابعة باستخدام',
+        'no_account' => 'ليس لديك حساب؟',
+        'google_login_failed' => 'فشل تسجيل الدخول باستخدام جوجل. يرجى المحاولة مرة أخرى.',
+    ],
+
+    // ── Profile ──
+    'profile' => [
+        'settings' => 'إعدادات الحساب',
+        'update_info' => 'تحديث معلومات الحساب',
+        'update_info_desc' => 'قم بتحديث معلومات الملف الشخصي وعنوان البريد الإلكتروني لحسابك.',
+        'update_password' => 'تحديث كلمة المرور',
+        'update_password_desc' => 'تأكد من أن حسابك يستخدم كلمة مرور طويلة وعشوائية للبقاء آمناً.',
+        'current_password' => 'كلمة المرور الحالية',
+        'new_password' => 'كلمة المرور الجديدة',
+        'two_factor' => 'المصادقة الثنائية',
+        'two_factor_desc' => 'أضف أماناً إضافياً لحسابك باستخدام المصادقة الثنائية.',
+        'two_factor_not_enabled' => 'لم تقم بتفعيل المصادقة الثنائية.',
+        'two_factor_finish_enabling' => 'أكمل تفعيل المصادقة الثنائية.',
+        'setup_key' => 'مفتاح الإعداد',
+        'two_factor_enabled' => 'لقد قمت بتفعيل المصادقة الثنائية.',
+        'recovery_codes' => 'رموز الاسترداد:',
     ],
 
     // ── Vendors ──
@@ -122,5 +177,24 @@ return [
         'bottle' => 'زجاجة',
         'unit' => 'وحدة',
     ],
+
+    // ── System Status Messages ──
+    'status' => [
+        'profile-information-updated' => 'تم تحديث معلومات الملف الشخصي بنجاح.',
+        'password-updated' => 'تم تحديث كلمة المرور بنجاح.',
+        'two-factor-authentication-enabled' => 'تم تفعيل المصادقة الثنائية بنجاح.',
+        'two-factor-authentication-disabled' => 'تم تعطيل المصادقة الثنائية.',
+        'two-factor-authentication-confirmed' => 'تم تأكيد المصادقة الثنائية بنجاح.',
+        'recovery-codes-generated' => 'تم إعادة إنشاء رموز الاسترداد.',
+        'verification-link-sent' => 'تم إرسال رابط تحقق جديد إلى بريدك الإلكتروني.',
+    ],
+
+    'dashboard' => [
+        'title' => 'لوحة التحكم',
+        'total_invoices' => 'إجمالي الفواتير',
+        'total_vendors' => 'إجمالي الموردين',
+        'total_items' => 'إجمالي المنتجات',
+        'total_contracts' => 'إجمالي العقود',
+    ]
 
 ];

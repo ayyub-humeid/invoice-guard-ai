@@ -6,12 +6,19 @@ return [
         'vendors' => 'Vendors',
         'items' => 'Items',
         'contracts' => 'Contracts',
+        'dashboard' => 'Dashboard',
+        'invoices' => 'Invoices',
+        'inventory' => 'Inventory'
     ],
 
     // ── Shared ──
     'actions' => 'Actions',
+    'enable' => 'Enable',
+    'disable' => 'Disable',
     'save' => 'Save',
     'cancel' => 'Cancel',
+    'confirm' => 'Confirm',
+    'regenerate_recovery_codes' => 'Regenerate Recovery Codes',
     'close' => 'Close',
     'delete' => 'Delete',
     'edit' => 'Edit',
@@ -20,6 +27,8 @@ return [
     'confirm_delete' => 'Are you sure you want to delete this?',
     'no_results' => 'No results found.',
     'showing' => 'Showing :from to :to of :total',
+    'Welcome to Invoice Guard' => 'Welcome to Invoice Guard',
+    'Your intelligent partner for invoice and contract management.' => 'Your intelligent partner for invoice and contract management.',
 
     // ── Auth ──
     'auth' => [
@@ -29,9 +38,55 @@ return [
         'password' => 'Password',
         'remember' => 'Remember me',
         'forgot_password' => 'Forgot password?',
+        'forgot_password_desc' => 'Enter your email to receive a password reset link.',
         'logging_in' => 'Authenticating...',
         'hero_title' => 'Catch Vendor Overcharges',
         'hero_desc' => 'Log in to your account to reconcile invoices against contract pricing effortlessly.',
+        'register' => 'Register',
+        'register_desc' => 'Create a new account',
+        'name' => 'Name',
+        'confirm_password' => 'Confirm Password',
+        'registering' => 'Registering...',
+        'already_have_account' => 'Already have an account?',
+        'sending' => 'Sending...',
+        'email_password_reset_link' => 'Email Reset Link',
+        'back_to_login' => 'Back to login',
+        'reset_password' => 'Reset Password',
+        'resetting' => 'Resetting...',
+        'confirming' => 'Confirming...',
+        'confirm' => 'Confirm',
+        'confirm_password_desc' => 'This is a secure area of the application. Please confirm your password before continuing.',
+        'two_factor' => 'Two-Factor Authentication',
+        'two_factor_desc' => 'Please confirm access to your account by entering the authentication code provided by your authenticator application.',
+        'two_factor_recovery_desc' => 'Please confirm access to your account by entering one of your emergency recovery codes.',
+        'code' => 'Code',
+        'recovery_code' => 'Recovery Code',
+        'use_auth_code' => 'Use an authentication code',
+        'use_recovery_code' => 'Use a recovery code',
+        'authenticating' => 'Authenticating...',
+        'logout' => 'Logout',
+        'profile_settings' => 'Profile Settings',
+        'or_continue_with' => 'Or continue with',
+        'no_account' => "Don't have an account?",
+        'google_login_failed' => 'Google login failed. Please try again.',
+    ],
+
+    // ── Profile ──
+    'profile' => [
+        'settings' => 'Profile Settings',
+        'update_info' => 'Update Profile Information',
+        'update_info_desc' => "Update your account's profile information and email address.",
+        'update_password' => 'Update Password',
+        'update_password_desc' => 'Ensure your account is using a long, random password to stay secure.',
+        'current_password' => 'Current Password',
+        'new_password' => 'New Password',
+        'two_factor' => 'Two Factor Authentication',
+        'two_factor_desc' => 'Add additional security to your account using two factor authentication.',
+        'two_factor_not_enabled' => "You have not enabled two factor authentication.",
+        'two_factor_finish_enabling' => "Finish enabling two factor authentication.",
+        'setup_key' => 'Setup Key',
+        'two_factor_enabled' => "You have enabled two factor authentication.",
+        'recovery_codes' => "Recovery Codes:",
     ],
 
     // ── Vendors ──
@@ -123,5 +178,25 @@ return [
         'bottle' => 'Bottle',
         'unit' => 'Unit',
     ],
+
+    // ── System Status Messages ──
+    'status' => [
+        'profile-information-updated' => 'Profile information updated successfully.',
+        'password-updated' => 'Password updated successfully.',
+        'two-factor-authentication-enabled' => 'Two-factor authentication has been enabled.',
+        'two-factor-authentication-disabled' => 'Two-factor authentication has been disabled.',
+        'two-factor-authentication-confirmed' => 'Two-factor authentication has been confirmed.',
+        'recovery-codes-generated' => 'Recovery codes have been regenerated.',
+        'verification-link-sent' => 'A new verification link has been sent to your email address.',
+    ],
+
+    'dashboard' => [
+        'title' => 'Dashboard',
+        'total_invoices' => 'Total Invoices',
+        'total_vendors' => 'Total Vendors',
+        'total_items' => 'Total Items',
+        'total_contracts' => 'Total Contracts',
+    ]
+
 
 ];
