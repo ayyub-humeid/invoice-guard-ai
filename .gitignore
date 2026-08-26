@@ -3,6 +3,9 @@
 .env
 .env.backup
 .env.production
+tests
+create_test_db.php
+docs
 CLAUDE.md
 CONTRACT_PRICE_RESOLVER_LOGIC.md
 EXTRACTION_SCHEMA.json  

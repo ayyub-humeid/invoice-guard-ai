@@ -13,18 +13,17 @@ class Contract extends Model
 
     protected $fillable = [
         'vendor_id',
-        'item_id',
-        'agreed_price',    // integer minor units — CLAUDE.md convention
+        'contract_number',
         'valid_from',
         'valid_to',
-        'qty_tier_min',
-        'free_goods_rule',
+        'currency',
+        'status',
+        'notes',
     ];
 
     protected $casts = [
-        'valid_from'      => 'date',
-        'valid_to'        => 'date',
-        'free_goods_rule' => 'array',
+        'valid_from' => 'date',
+        'valid_to'   => 'date',
     ];
 
     public function vendor(): BelongsTo
@@ -32,25 +31,8 @@ class Contract extends Model
         return $this->belongsTo(Vendor::class);
     }
 
-    public function item(): BelongsTo
+    public function lines(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
-        return $this->belongsTo(Item::class);
-    }
-
-    /**
-     * Scope: contracts effective on $date at or above $qty.
-     *
-     * Per CLAUDE.md rule 4: always compare against the price valid on the INVOICE DATE, not now().
-     * Orders by qty_tier_min DESC so the highest qualifying tier is first.
-     */
-    public function scopeEffectiveOn(Builder $query, string $date, int $qty = 0): Builder
-    {
-        return $query
-            ->where('valid_from', '<=', $date)
-            ->where(function (Builder $q) use ($date) {
-                $q->whereNull('valid_to')->orWhere('valid_to', '>=', $date);
-            })
-            ->where('qty_tier_min', '<=', $qty)
-            ->orderByDesc('qty_tier_min'); // highest matching tier wins
+        return $this->hasMany(ContractLine::class);
     }
 }
