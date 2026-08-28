@@ -12,6 +12,7 @@
         "laravel/ai": "^0.11.0",
         "laravel/fortify": "^1.38",
         "laravel/framework": "^13.17",
+        "laravel/reverb": "*",
         "laravel/socialite": "^5.30",
         "laravel/tinker": "^3.0",
         "pragmarx/google2fa": "^9.1",
