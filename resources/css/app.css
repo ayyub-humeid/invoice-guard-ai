@@ -93,3 +93,140 @@
     font-size: 1rem;
     line-height: 1;
 }
+
+/* ── Invoice status animations ── */
+
+/* Pulse animation for queued/extracting badges */
+@keyframes status-pulse {
+
+    0%,
+    100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.5;
+    }
+}
+
+.badge-pulse {
+    animation: status-pulse 1.5s ease-in-out infinite;
+}
+
+/* Status change fade animation */
+@keyframes status-fade {
+    0% {
+        background-color: rgba(212, 160, 86, 0.15);
+    }
+
+    100% {
+        background-color: transparent;
+    }
+}
+
+.status-changed {
+    animation: status-fade 300ms ease-out;
+}
+
+/* Upload dropzone */
+.upload-dropzone {
+    border: 2px dashed var(--color-border);
+    border-radius: 0.75rem;
+    padding: 2rem;
+    text-align: center;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    background: var(--color-surface);
+}
+
+.upload-dropzone:hover,
+.upload-dropzone.drag-over {
+    border-color: var(--color-gold);
+    background: rgba(212, 160, 86, 0.04);
+}
+
+.upload-dropzone.drag-over {
+    box-shadow: 0 0 0 3px rgba(212, 160, 86, 0.15);
+}
+
+/* Upload progress bar */
+.upload-progress-track {
+    width: 100%;
+    height: 4px;
+    background: var(--color-border);
+    border-radius: 9999px;
+    overflow: hidden;
+}
+
+.upload-progress-fill {
+    height: 100%;
+    background: var(--color-gold);
+    border-radius: 9999px;
+    transition: width 0.3s ease;
+}
+
+/* Status badge extra colors (beyond existing success/danger/warning) */
+.badge-blue {
+    background: #EFF6FF;
+    color: #2563EB;
+}
+
+.badge-orange {
+    background: #FFF7ED;
+    color: #EA580C;
+}
+
+.badge-gray {
+    background: var(--color-surface);
+    color: var(--color-secondary);
+    border: 1px solid var(--color-border);
+}
+
+/* Pipeline steps */
+.pipeline-step {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.pipeline-dot {
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 9999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    flex-shrink: 0;
+}
+
+.pipeline-dot--pending {
+    background: var(--color-surface);
+    color: var(--color-muted);
+    border: 2px solid var(--color-border);
+}
+
+.pipeline-dot--active {
+    background: rgba(212, 160, 86, 0.15);
+    color: var(--color-gold);
+    border: 2px solid var(--color-gold);
+}
+
+.pipeline-dot--completed {
+    background: var(--color-success);
+    color: white;
+    border: 2px solid var(--color-success);
+}
+
+.pipeline-connector {
+    height: 2px;
+    flex: 1;
+    background: var(--color-border);
+    transition: background-color 0.3s ease;
+}
+
+.pipeline-connector--completed {
+    background: var(--color-success);
+}

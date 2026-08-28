@@ -26,6 +26,70 @@ export interface Item {
     updated_at: string;
 }
 
+// ── Invoice types ──
+
+export type InvoiceStatus =
+    | 'uploaded'
+    | 'queued'
+    | 'extracting'
+    | 'extracted'
+    | 'extraction_failed'
+    | 'matching'
+    | 'needs_review'
+    | 'matched'
+    | 'duplicate_suspect'
+    | 'pending_approval'
+    | 'approved'
+    | 'partially_approved'
+    | 'rejected'
+    | 'posted';
+
+export interface Invoice {
+    id: number;
+    vendor_id: number | null;
+    vendor?: Vendor | null;
+    invoice_number: string | null;
+    invoice_date: string | null;
+    currency: string;
+    total_amount: number;
+    total_variance: number;
+    file_path: string;
+    file_hash: string;
+    original_filename: string | null;
+    duplicate_of: number | null;
+    status: InvoiceStatus;
+    raw_ai_response: Record<string, unknown> | null;
+    lines?: InvoiceLine[];
+    events?: InvoiceEvent[];
+    created_at: string;
+    updated_at: string;
+}
+
+export interface InvoiceLine {
+    id: number;
+    invoice_id: number;
+    item_id: number | null;
+    item?: Item | null;
+    description: string | null;
+    quantity: number;
+    unit_price: number;
+    line_total: number;
+    status: string;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface InvoiceEvent {
+    id: number;
+    invoice_id: number;
+    actor_id: number | null;
+    event_type: string;
+    from_status: string | null;
+    to_status: string | null;
+    metadata: Record<string, unknown> | null;
+    created_at: string;
+}
+
 export interface PaginatedData<T> {
     data: T[];
     current_page: number;
