@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\InvoiceStatus;
 use App\Enums\LineStatus;
+use App\Events\InvoiceStatusChanged;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -22,6 +23,7 @@ class Invoice extends Model
         'total_variance',   // integer minor units — negative = net overcharge
         'file_path',
         'file_hash',
+        'original_filename',
         'duplicate_of',
         'status',
         'raw_ai_response',
@@ -60,17 +62,56 @@ class Invoice extends Model
     }
 
     /**
+     * Transition the invoice to a new status.
+     *
+     * Per CLAUDE.md rule 7: every state transition MUST write to invoice_events.
+     * Validates the transition is allowed via InvoiceStatus::canTransitionTo().
+     *
+     * @throws \InvalidArgumentException if the transition is not allowed
+     */
+    public function transitionTo(
+        InvoiceStatus $to,
+        ?int $actorId = null,
+        ?array $metadata = null,
+    ): self {
+        $from = $this->status;
+
+        if (!$from->canTransitionTo($to)) {
+            throw new \InvalidArgumentException(
+                "Invalid status transition: {$from->value} → {$to->value}"
+            );
+        }
+
+        $this->update(['status' => $to]);
+
+        // Append-only audit log — CLAUDE.md rule 7.
+        $this->events()->create([
+            'actor_id'    => $actorId,
+            'event_type'  => "status_transition",
+            'from_status' => $from->value,
+            'to_status'   => $to->value,
+            'metadata'    => $metadata,
+            'created_at'  => now(),
+        ]);
+
+        // Broadcast real-time update via Reverb.
+        broadcast(new InvoiceStatusChanged($this));
+
+        return $this;
+    }
+
+    /**
      * Derive and persist the invoice status from its lines' statuses.
      *
      * Per CLAUDE.md rule 3:
      *  - Invoice status is DERIVED — do not set it directly.
      *  - Never reject a whole invoice for one bad line.
      *
-     * Derivation logic:
-     *  - Any line is mismatched   → Invoice is 'mismatched'
+     * Derivation logic (updated for new pipeline):
+     *  - Any line is mismatched   → Invoice is 'needs_review'
      *  - All lines are 'approved' → Invoice is 'approved'
      *  - All lines are 'matched'  → Invoice is 'matched'
-     *  - Otherwise                → Invoice is 'processing'
+     *  - Otherwise                → Invoice is 'extracting' (still processing)
      */
     public function syncStatusFromLines(): void
     {
@@ -78,10 +119,10 @@ class Invoice extends Model
             ->map(fn (string $s) => LineStatus::from($s));
 
         $derived = match (true) {
-            $statuses->contains(fn (LineStatus $s) => $s->isMismatch())      => InvoiceStatus::Mismatched,
+            $statuses->contains(fn (LineStatus $s) => $s->isMismatch())      => InvoiceStatus::NeedsReview,
             $statuses->every(fn (LineStatus $s) => $s === LineStatus::Approved) => InvoiceStatus::Approved,
             $statuses->every(fn (LineStatus $s) => $s === LineStatus::Matched)  => InvoiceStatus::Matched,
-            default                                                              => InvoiceStatus::Processing,
+            default                                                              => InvoiceStatus::Extracting,
         };
 
         $this->update(['status' => $derived]);

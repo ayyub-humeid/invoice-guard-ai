@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ContractController;
+use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\VendorController;
 use App\Http\Controllers\Auth\SocialiteController;
@@ -30,6 +31,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::resource('contracts', ContractController::class)
         ->only(['index', 'show', 'store', 'update', 'destroy']);
+
+    Route::resource('invoices', InvoiceController::class)
+        ->only(['index', 'store', 'show']);
+
+    Route::post('/invoices/{invoice}/retry', [InvoiceController::class, 'retry'])
+        ->name('invoices.retry');
 
     Route::get('/profile/settings', function () {
         return Inertia::render('Profile/Settings');
