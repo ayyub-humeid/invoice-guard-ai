@@ -2,26 +2,32 @@
 
 namespace App\Jobs;
 
+use App\Enums\InvoiceStatus;
+use App\Enums\LineStatus;
 use App\Models\Invoice;
+use App\Services\ItemMatchingService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
- * ItemMatchingJob — Session 8 Stub
+ * ItemMatchingJob — Session 8 (CLOSED-loop item matching)
  *
- * This job will implement the CLOSED-loop item matching pipeline:
- *   1. For each invoice_line with status='pending', attempt to match
- *      against the item catalog using pgvector similarity + pg_trgm fuzzy search
- *   2. Resolve contract price valid on invoice_date
- *   3. Compare billed_price vs expected_price (with UOM conversion)
- *   4. Set line status: matched | price_mismatch | uom_mismatch | not_found
- *   5. Derive invoice status from lines via Invoice::syncStatusFromLines()
+ * Pipeline position:  extracted -> [matching] -> (matched | needs_review)
  *
- * Implemented in Session 8 (Item Matching).
+ *   1. Resolve the invoice vendor from the AI payload (per-vendor aliases need it).
+ *   2. Transition the invoice extracted -> matching.
+ *   3. For every pending line run ItemMatchingService's 3-step cascade
+ *      (exact alias -> trigram fuzzy -> semantic embedding) and persist the outcome.
+ *   4. All lines matched   -> transition matched, dispatch PriceValidationJob.
+ *      Any line needs a human -> transition needs_review.
+ *
+ * Per CLAUDE.md rule 7 every transition writes an invoice_events row (via
+ * Invoice::transitionTo). Contract/price validation is Session 9 (PriceValidationJob).
  */
 class ItemMatchingJob implements ShouldQueue
 {
@@ -29,7 +35,7 @@ class ItemMatchingJob implements ShouldQueue
 
     public int $tries = 3;
 
-    public int $timeout = 60;
+    public int $timeout = 120;
 
     public function __construct(
         public readonly Invoice $invoice,
@@ -37,16 +43,94 @@ class ItemMatchingJob implements ShouldQueue
         $this->onQueue('invoices');
     }
 
-    /**
-     * Execute the job.
-     * Placeholder — full implementation in Session 8.
-     */
-    public function handle(): void
+    public function handle(ItemMatchingService $matcher): void
     {
-        Log::channel('invoices')->info("ItemMatchingJob: Invoice #{$this->invoice->id} queued for matching (Session 8 stub — no-op)", [
+        $invoice = $this->invoice->fresh();
+
+        // Guard: only run coming out of extraction (or resuming a retried run).
+        if (! in_array($invoice->status, [InvoiceStatus::Extracted, InvoiceStatus::Matching], true)) {
+            Log::channel('invoices')->info("ItemMatchingJob: Invoice #{$invoice->id} at {$invoice->status->value}, skipping.", [
+                'invoice_id' => $invoice->id,
+                'status'     => $invoice->status->value,
+            ]);
+
+            return;
+        }
+
+        // 1. Vendor resolution — needed for Step 1 (per-vendor alias) lookups.
+        $matcher->resolveVendor($invoice);
+        $invoice->refresh();
+
+        // 2. extracted -> matching
+        if ($invoice->status === InvoiceStatus::Extracted) {
+            $invoice->transitionTo(InvoiceStatus::Matching);
+        }
+
+        // 3. Match every line still awaiting resolution.
+        $invoice->load('lines');
+
+        $pending = $invoice->lines->filter(
+            fn ($line) => $line->status === LineStatus::Pending,
+        );
+
+        foreach ($pending as $line) {
+            $line->setRelation('invoice', $invoice); // avoid re-querying the parent
+            $matcher->applyToLine($line);
+        }
+
+        // 4. Derive the hand-off from the resulting line statuses (fresh read).
+        //    pluck() applies the model cast, so normalise to LineStatus either way.
+        $statuses = $invoice->lines()->pluck('status')
+            ->map(fn ($s) => $s instanceof LineStatus ? $s : LineStatus::from($s));
+
+        $allMatched = $statuses->isNotEmpty()
+            && $statuses->every(fn (LineStatus $s) => $s === LineStatus::Matched);
+
+        if ($allMatched) {
+            $invoice->transitionTo(InvoiceStatus::Matched);
+            PriceValidationJob::dispatch($invoice)->onQueue('invoices');
+
+            Log::channel('invoices')->info("ItemMatchingJob: Invoice #{$invoice->id} fully matched -> PriceValidationJob dispatched", [
+                'invoice_id'  => $invoice->id,
+                'lines_count' => $statuses->count(),
+            ]);
+
+            return;
+        }
+
+        $invoice->transitionTo(InvoiceStatus::NeedsReview);
+
+        Log::channel('invoices')->info("ItemMatchingJob: Invoice #{$invoice->id} -> needs_review", [
+            'invoice_id' => $invoice->id,
+            'breakdown'  => $statuses->countBy(fn (LineStatus $s) => $s->value)->toArray(),
+        ]);
+    }
+
+    /**
+     * All retries exhausted — surface the invoice for a human instead of leaving
+     * it stuck in 'matching'.
+     */
+    public function failed(?Throwable $exception): void
+    {
+        Log::channel('invoices')->error("ItemMatchingJob: failed for Invoice #{$this->invoice->id}", [
             'invoice_id' => $this->invoice->id,
+            'error'      => $exception?->getMessage(),
         ]);
 
-        // TODO Session 8: implement full item matching logic here.
+        $invoice = $this->invoice->fresh();
+
+        if ($invoice?->status === InvoiceStatus::Matching) {
+            try {
+                $invoice->transitionTo(
+                    InvoiceStatus::NeedsReview,
+                    metadata: ['error' => $exception?->getMessage(), 'stage' => 'item_matching'],
+                );
+            } catch (Throwable $e) {
+                Log::channel('invoices')->error('ItemMatchingJob: could not transition to needs_review', [
+                    'invoice_id' => $invoice->id,
+                    'error'      => $e->getMessage(),
+                ]);
+            }
+        }
     }
 }

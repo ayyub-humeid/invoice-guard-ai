@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Enums\InvoiceStatus;
+use App\Jobs\ItemMatchingJob;
 use App\Models\Invoice;
 use App\Services\InvoiceExtractionService;
 use Illuminate\Bus\Queueable;
@@ -110,11 +111,8 @@ class ProcessInvoiceJob implements ShouldQueue
             'lines_count' => count($extracted['invoice_lines'] ?? []),
         ]);
 
-        // Dispatch Session 8 item matching job (stub — implemented in Session 8).
-        // If the class doesn't exist yet, we skip gracefully.
-        if (class_exists(\App\Jobs\ItemMatchingJob::class)) {
-            \App\Jobs\ItemMatchingJob::dispatch($invoice)->onQueue('invoices');
-        }
+        // Hand off to Session 8 item matching (extracted -> matching -> …).
+        ItemMatchingJob::dispatch($invoice)->onQueue('invoices');
     }
 
     /**
