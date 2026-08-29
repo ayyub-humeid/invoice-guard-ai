@@ -34,6 +34,7 @@ class InvoiceController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        
         \Illuminate\Support\Facades\Log::info('Upload endpoint hit', [
             'files_count' => count($request->file('files') ?? []),
             'has_files' => $request->hasFile('files'),
