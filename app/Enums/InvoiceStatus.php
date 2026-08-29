@@ -33,7 +33,9 @@ enum InvoiceStatus: string
      *
      * uploaded -> queued -> extracting -> (extracted | extraction_failed)
      * extracted -> matching -> (needs_review | matched)
-     * matched -> pending_approval -> (approved | partially_approved | rejected)
+     * matched -> [price validation] -> (pending_approval | needs_review)
+     * needs_review -> [price validation / human fix] -> (matched | pending_approval | rejected)
+     * pending_approval -> (approved | partially_approved | rejected)
      * approved | partially_approved -> posted
      * extraction_failed -> queued  (retry)
      */
@@ -46,8 +48,10 @@ enum InvoiceStatus: string
             self::Extracted        => [self::Matching],
             self::ExtractionFailed => [self::Queued],              // retry
             self::Matching         => [self::NeedsReview, self::Matched],
-            self::NeedsReview      => [self::Matched, self::Rejected],
-            self::Matched          => [self::PendingApproval],
+            // Price validation (Session 9) runs out of matched/needs_review and
+            // routes to pending_approval (clean) or needs_review (variance found).
+            self::NeedsReview      => [self::Matched, self::PendingApproval, self::Rejected],
+            self::Matched          => [self::PendingApproval, self::NeedsReview],
             self::DuplicateSuspect => [self::Queued, self::Rejected],
             self::PendingApproval  => [self::Approved, self::PartiallyApproved, self::Rejected],
             self::Approved         => [self::Posted],

@@ -70,11 +70,19 @@ export interface InvoiceLine {
     invoice_id: number;
     item_id: number | null;
     item?: Item | null;
-    description: string | null;
+    raw_item_text: string;
     quantity: number;
-    unit_price: number;
+    uom: string;
+    billed_price: number;
     line_total: number;
     status: string;
+    mismatch_reason: string | null;
+    /** Contract price this line was compared against (minor units), null when none resolved. */
+    resolved_price: number | null;
+    expected_price: number | null;
+    /** billed_price − resolved_price. > 0 = vendor overcharge, < 0 = undercharge. */
+    variance_amount: number | null;
+    confidence: number;
     created_at: string;
     updated_at: string;
 }

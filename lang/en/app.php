@@ -249,6 +249,20 @@ return [
             'rejected' => 'Rejected',
             'posted' => 'Posted',
         ],
+        // ── Line mismatch reasons (Session 9 price validation) ──
+        'line_reasons' => [
+            'no_contract' => 'No contract price',
+            'no_active_contract' => 'No active contract on the invoice date',
+            'qty_below_contract_minimum' => 'Quantity below contract minimum',
+            'price_variance' => 'Billed price differs from contract price',
+            'item_unresolved' => 'Item not resolved',
+        ],
+        'variance' => [
+            'overcharge' => 'Overcharge',
+            'undercharge' => 'Undercharge',
+            'billed' => 'Billed',
+            'contract' => 'Contract',
+        ],
     ],
 
 
