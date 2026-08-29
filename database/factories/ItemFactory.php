@@ -2,7 +2,10 @@
 
 namespace Database\Factories;
 
+use App\Models\Item;
+use App\Services\ItemEmbeddingService;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Item>
@@ -30,5 +33,23 @@ class ItemFactory extends Factory
             // embedding intentionally null — written only by the AI queue job, never seeded.
             'embedding'       => null,
         ];
+    }
+
+    /**
+     * Seed the pgvector `embedding` column directly (bypasses mass-assignment
+     * guarding and applies the required `::vector` cast). Test-only helper for
+     * exercising semantic item matching.
+     *
+     * @param  array<int, float|int>  $vector
+     */
+    public function withEmbedding(array $vector): static
+    {
+        return $this->afterCreating(function (Item $item) use ($vector) {
+            $literal = (new ItemEmbeddingService())->toVectorLiteral($vector);
+
+            DB::update('UPDATE items SET embedding = ?::vector WHERE id = ?', [$literal, $item->id]);
+
+            $item->refresh();
+        });
     }
 }

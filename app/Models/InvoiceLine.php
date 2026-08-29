@@ -27,9 +27,13 @@ class InvoiceLine extends Model
     ];
 
     protected $casts = [
-        'quantity'   => 'decimal:4',
-        'confidence' => 'decimal:4',
-        'status'     => LineStatus::class,
+        'quantity'        => 'decimal:4',
+        'confidence'      => 'decimal:4',
+        'status'          => LineStatus::class,
+        'billed_price'    => 'integer',
+        'line_total'      => 'integer',
+        'expected_price'  => 'integer',
+        'variance_amount' => 'integer',
     ];
 
     public function invoice(): BelongsTo
