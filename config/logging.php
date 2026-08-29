@@ -135,6 +135,14 @@ return [
             'path' => storage_path('logs/laravel.log'),
         ],
 
+        'invoices' => [
+            'driver'              => 'daily',
+            'path'                => storage_path('logs/invoices.log'),
+            'level'               => env('LOG_LEVEL', 'debug'),
+            'days'                => 14,
+            'replace_placeholders' => true,
+        ],
+
     ],
 
 ];

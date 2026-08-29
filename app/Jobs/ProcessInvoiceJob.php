@@ -4,12 +4,14 @@ namespace App\Jobs;
 
 use App\Enums\InvoiceStatus;
 use App\Models\Invoice;
+use App\Services\InvoiceExtractionService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
+use InvalidArgumentException;
 
 class ProcessInvoiceJob implements ShouldQueue
 {
@@ -17,13 +19,15 @@ class ProcessInvoiceJob implements ShouldQueue
 
     /**
      * The number of times the job may be attempted.
+     * 2 tries total = 1 initial + 1 retry (per task spec: "Retry up to 2 times").
      */
     public int $tries = 2;
 
     /**
      * The number of seconds the job can run before timing out.
+     * Vision API calls can take up to 60 seconds for large invoices.
      */
-    public int $timeout = 60;
+    public int $timeout = 120;
 
     public function __construct(
         public readonly Invoice $invoice,
@@ -34,57 +38,134 @@ class ProcessInvoiceJob implements ShouldQueue
     /**
      * Execute the job.
      *
-     * For now: transitions uploaded → queued → extracting as a placeholder.
-     * Session 6 will add actual AI extraction logic here.
+     * Full 3-step extraction pipeline (Session 6):
+     *   uploaded → queued → extracting → extracted (or extraction_failed)
      *
-     * Per CLAUDE.md rule 6: AI extraction NEVER runs in the HTTP request.
-     * Each transition broadcasts InvoiceStatusChanged via Reverb (handled by Invoice::transitionTo).
+     * Per CLAUDE.md rules:
+     *   Rule 6: AI extraction NEVER runs in the HTTP request — always a queued job.
+     *   Rule 7: Every state transition writes to invoice_events.
+     *
+     * Each transition broadcasts InvoiceStatusChanged via Reverb so the frontend
+     * updates the status card in real-time (no polling, no page refresh).
      */
-    public function handle(): void
+    public function handle(InvoiceExtractionService $extractionService): void
     {
         $invoice = $this->invoice->fresh();
 
-        // Safety: skip if already past 'uploaded' status (e.g. retry scenarios).
-        if (!in_array($invoice->status, [InvoiceStatus::Uploaded, InvoiceStatus::Queued])) {
-            Log::info("ProcessInvoiceJob: Invoice #{$invoice->id} already at {$invoice->status->value}, skipping.");
+        // Safety guard: skip if already past initial states (e.g. retry after partial run)
+        if (! in_array($invoice->status, [InvoiceStatus::Uploaded, InvoiceStatus::Queued, InvoiceStatus::Extracting])) {
+            Log::channel('invoices')->info("ProcessInvoiceJob: Invoice #{$invoice->id} already at {$invoice->status->value}, skipping.", [
+                'invoice_id' => $invoice->id,
+                'status'     => $invoice->status->value,
+            ]);
             return;
         }
 
-        // Transition: uploaded → queued
+        // ── Transition: uploaded → queued ─────────────────────────────────────────
+        // Broadcast lets frontend know the job has been picked up by a worker.
         if ($invoice->status === InvoiceStatus::Uploaded) {
             $invoice->transitionTo(InvoiceStatus::Queued);
-            // Artificial delay to guarantee the frontend has time to mount and subscribe
-            // to the WebSocket channel before the job finishes.
-            sleep(4);
+            // Small delay ensures the frontend Echo listener is mounted before
+            // the next transition arrives (avoids race condition on initial load).
+            sleep(2);
         }
 
-        // Transition: queued → extracting
-        $invoice->transitionTo(InvoiceStatus::Extracting);
+        // ── Transition: queued → extracting ───────────────────────────────────────
+        // Broadcast: UI shows "Extracting..." spinner.
+        if ($invoice->status === InvoiceStatus::Queued) {
+            $invoice->transitionTo(InvoiceStatus::Extracting);
+        }
 
-        // ── Placeholder for Session 6 AI extraction logic ──
-        // In the future, this is where the Vision model will:
-        // 1. Read the invoice file
-        // 2. Extract structured data (vendor, lines, totals)
-        // 3. Transition to 'extracted' or 'extraction_failed'
-        // 4. Populate invoice fields + create invoice_lines
-        //
-        // For now, we just leave it at 'extracting'.
-        // The next session will add: $invoice->transitionTo(InvoiceStatus::Extracted);
+        // ── AI Extraction (via InvoiceExtractionService) ──────────────────────────
+        // Exceptions from invalid files (InvalidArgumentException) are caught here
+        // and marked as permanent failures (no retry). All other exceptions bubble
+        // up and trigger Laravel's built-in retry mechanism.
+
+        try {
+            $this->runExtraction($invoice, $extractionService);
+        } catch (InvalidArgumentException $e) {
+            // Permanent failure: file is missing or corrupted — don't retry.
+            $this->markExtractionFailed($invoice, $e, retry: false);
+            $this->fail($e);
+        }
     }
 
     /**
-     * Handle a job failure.
-     * Transitions to extraction_failed so the UI can show a retry button.
+     * Run the AI extraction and handle the success path.
+     */
+    private function runExtraction(Invoice $invoice, InvoiceExtractionService $extractionService): void
+    {
+        // The extraction service:
+        //   - Reads file from storage
+        //   - Calls Claude vision model via InvoiceExtractionAgent
+        //   - Stores raw_ai_response (JSONB) on the invoice
+        //   - Creates invoice_lines with status='pending'
+        $extracted = $extractionService->extract($invoice);
+
+        // ── On success: transition extracted → dispatch ItemMatchingJob ───────────
+        $invoice->transitionTo(InvoiceStatus::Extracted);
+
+        Log::channel('invoices')->info("ProcessInvoiceJob: Invoice #{$invoice->id} successfully extracted", [
+            'invoice_id'  => $invoice->id,
+            'lines_count' => count($extracted['invoice_lines'] ?? []),
+        ]);
+
+        // Dispatch Session 8 item matching job (stub — implemented in Session 8).
+        // If the class doesn't exist yet, we skip gracefully.
+        if (class_exists(\App\Jobs\ItemMatchingJob::class)) {
+            \App\Jobs\ItemMatchingJob::dispatch($invoice)->onQueue('invoices');
+        }
+    }
+
+    /**
+     * Mark the invoice as extraction_failed.
+     *
+     * @param  bool  $retry  Whether this failure should allow job retries
+     */
+    private function markExtractionFailed(Invoice $invoice, \Throwable $exception, bool $retry = true): void
+    {
+        Log::channel('invoices')->error("ProcessInvoiceJob: Extraction failed for Invoice #{$invoice->id}", [
+            'invoice_id' => $invoice->id,
+            'error'      => $exception->getMessage(),
+            'trace'      => $exception->getTraceAsString(),
+            'retry'      => $retry,
+        ]);
+
+        $fresh = $invoice->fresh();
+
+        if (in_array($fresh->status, [InvoiceStatus::Queued, InvoiceStatus::Extracting])) {
+            try {
+                $fresh->transitionTo(
+                    InvoiceStatus::ExtractionFailed,
+                    metadata: [
+                        'error'    => $exception->getMessage(),
+                        'retrying' => $retry && $this->attempts() < $this->tries,
+                    ],
+                );
+            } catch (\Throwable $transitionError) {
+                Log::channel('invoices')->error('Failed to transition invoice to extraction_failed', [
+                    'invoice_id' => $invoice->id,
+                    'error'      => $transitionError->getMessage(),
+                ]);
+            }
+        }
+    }
+
+    /**
+     * Handle a job failure after all retries are exhausted.
+     *
+     * Transitions to extraction_failed so the UI shows a red badge + retry button.
+     * Per task spec: "If all retries exhausted: stay extraction_failed"
      */
     public function failed(?\Throwable $exception): void
     {
-        Log::error("ProcessInvoiceJob failed for Invoice #{$this->invoice->id}", [
-            'error' => $exception?->getMessage(),
+        Log::channel('invoices')->error("ProcessInvoiceJob: All retries exhausted for Invoice #{$this->invoice->id}", [
+            'invoice_id' => $this->invoice->id,
+            'error'      => $exception?->getMessage(),
         ]);
 
         $invoice = $this->invoice->fresh();
 
-        // Only transition if we're in a state that allows it.
         if (in_array($invoice->status, [InvoiceStatus::Queued, InvoiceStatus::Extracting])) {
             try {
                 $invoice->transitionTo(
@@ -92,7 +173,7 @@ class ProcessInvoiceJob implements ShouldQueue
                     metadata: ['error' => $exception?->getMessage()],
                 );
             } catch (\Throwable $e) {
-                Log::error("Failed to transition invoice to extraction_failed", [
+                Log::channel('invoices')->error('Failed to transition invoice to extraction_failed in failed()', [
                     'invoice_id' => $invoice->id,
                     'error'      => $e->getMessage(),
                 ]);

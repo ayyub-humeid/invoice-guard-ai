@@ -106,6 +106,11 @@ class InvoiceService
      */
     public function retryExtraction(Invoice $invoice): void
     {
+        // Prevent retrying if the invoice is not in a failed state
+        if ($invoice->status !== InvoiceStatus::ExtractionFailed && $invoice->status !== InvoiceStatus::Uploaded) {
+            abort(400, "Cannot retry an invoice in status: {$invoice->status->value}");
+        }
+
         $invoice->transitionTo(
             InvoiceStatus::Queued,
             actorId: auth()->id(),
