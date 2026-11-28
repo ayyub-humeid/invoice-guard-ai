@@ -4,7 +4,6 @@ namespace App\Jobs;
 
 use App\Enums\InvoiceStatus;
 use App\Enums\LineStatus;
-use App\Events\InvoiceStatusChanged;
 use App\Events\PriceVarianceDetected;
 use App\Models\Invoice;
 use App\Services\PriceValidationService;
@@ -19,22 +18,13 @@ use Throwable;
 /**
  * PriceValidationJob — Session 9
  *
- * Pipeline position:  (matched | needs_review) -> [price validation] -> (pending_approval | needs_review)
+ * Runs after ItemMatchingJob. Each line writes through
+ * {@see \App\Models\InvoiceLine::transitionTo()}, so InvoiceLineObserver
+ * derives the invoice status from the resulting line statuses (CLAUDE.md rule 3).
  *
- * Dispatched by ItemMatchingJob once every line resolves to a catalog item.
- *
- *   1. Run PriceValidationService::validate() — resolves each matched line's
- *      contract price valid on the INVOICE DATE (contracts -> contract_lines ->
- *      contract_line_tiers) and writes status / variance_amount / resolved_price
- *      plus an invoice_events row per line (CLAUDE.md rule 7).
- *   2. Derive the invoice status from the resulting line statuses (rule 3):
- *        all lines matched            -> pending_approval  (ready for human approval)
- *        any price_mismatch / review  -> needs_review      (variance or missing contract)
- *   3. Broadcast InvoiceStatusChanged; if variances were found also emit
- *      PriceVarianceDetected so the frontend lights up the variance badge.
- *
- * Nothing posts to the stock ledger here — approval is a separate human step
- * (CLAUDE.md rule 8).
+ * If any variance is found, emit PriceVarianceDetected so the UI lights up the
+ * variance badge. Nothing posts to the stock ledger here — approval is a
+ * separate human step (CLAUDE.md rule 8).
  */
 class PriceValidationJob implements ShouldQueue
 {
@@ -54,7 +44,7 @@ class PriceValidationJob implements ShouldQueue
     {
         $invoice = $this->invoice->fresh();
 
-        // Guard: only run out of matched / needs_review (or a retried run).
+        // Observer may have already set the invoice to matched/needs_review.
         if (! in_array($invoice->status, [InvoiceStatus::Matched, InvoiceStatus::NeedsReview], true)) {
             Log::channel('invoices')->info(
                 "PriceValidationJob: Invoice #{$invoice->id} at {$invoice->status->value}, skipping.",
@@ -64,55 +54,22 @@ class PriceValidationJob implements ShouldQueue
             return;
         }
 
-        // 1. Validate every matched line against its contract price.
-        $counts = $validator->validate($invoice);
+        $counts = $validator->validateInvoice($invoice);
 
-        // 2. Derive the invoice status from the resulting line statuses.
-        $invoice->load('lines');
+        $invoice->refresh();
 
-        $hasFlags = $invoice->lines
-            ->map(fn ($l) => $l->status instanceof LineStatus ? $l->status : LineStatus::from($l->status))
-            ->contains(fn (LineStatus $s) => $s->isMismatch());
-
-        $target = $hasFlags ? InvoiceStatus::NeedsReview : InvoiceStatus::PendingApproval;
-
-        $totalVariance = (int) $invoice->lines()->sum('variance_amount');
-        $invoice->update(['total_variance' => $totalVariance]);
-
-        // 3. Move the invoice (transitionTo writes the event + broadcasts). A
-        //    needs_review -> needs_review "move" is a no-op transition, so just
-        //    re-broadcast the current state in that case.
-        if ($invoice->status !== $target) {
-            $invoice->transitionTo($target, metadata: [
-                'stage'          => 'price_validation',
-                'matched'        => $counts['matched'],
-                'mismatches'     => $counts['mismatches'],
-                'review_needed'  => $counts['review_needed'],
-                'total_variance' => $totalVariance,
-            ]);
-        } else {
-            broadcast(new InvoiceStatusChanged($invoice));
-        }
-
-        // 4. Variance badge / Review Center routing signal.
         if ($counts['mismatches'] > 0) {
             broadcast(new PriceVarianceDetected(
                 invoice: $invoice,
                 mismatchCount: $counts['mismatches'],
-                totalVariance: $totalVariance,
+                totalVariance: (int) $invoice->total_variance,
                 lines: $this->varianceLines($invoice),
             ));
         }
 
         Log::channel('invoices')->info(
-            "PriceValidationJob: Invoice #{$invoice->id} -> {$target->value}",
-            [
-                'invoice_id'     => $invoice->id,
-                'matched'        => $counts['matched'],
-                'mismatches'     => $counts['mismatches'],
-                'review_needed'  => $counts['review_needed'],
-                'total_variance' => $totalVariance,
-            ],
+            "PriceValidationJob: Invoice #{$invoice->id} -> {$invoice->status->value}",
+            ['invoice_id' => $invoice->id, 'total_variance' => (int) $invoice->total_variance, ...$counts],
         );
     }
 
@@ -139,8 +96,8 @@ class PriceValidationJob implements ShouldQueue
     }
 
     /**
-     * All retries exhausted — leave the invoice visible for a human rather than
-     * stuck mid-validation.
+     * All retries exhausted — any lines left in matched without a resolved price
+     * are routed to review so they don't read as "price validated".
      */
     public function failed(?Throwable $exception): void
     {
@@ -150,19 +107,15 @@ class PriceValidationJob implements ShouldQueue
         ]);
 
         $invoice = $this->invoice->fresh();
+        if ($invoice === null) return;
 
-        if ($invoice?->status === InvoiceStatus::Matched) {
-            try {
-                $invoice->transitionTo(
-                    InvoiceStatus::NeedsReview,
-                    metadata: ['error' => $exception?->getMessage(), 'stage' => 'price_validation'],
-                );
-            } catch (Throwable $e) {
-                Log::channel('invoices')->error('PriceValidationJob: could not transition to needs_review', [
-                    'invoice_id' => $invoice->id,
-                    'error'      => $e->getMessage(),
-                ]);
-            }
+        foreach ($invoice->lines()->where('status', LineStatus::Matched->value)->whereNull('resolved_price')->get() as $line) {
+            $line->setRelation('invoice', $invoice);
+            $line->transitionTo(
+                LineStatus::ReviewNeeded,
+                metadata: ['stage' => 'price_validation', 'error' => $exception?->getMessage()],
+                attributes: ['mismatch_reason' => 'price_validation_failed'],
+            );
         }
     }
 }

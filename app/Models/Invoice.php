@@ -3,12 +3,12 @@
 namespace App\Models;
 
 use App\Enums\InvoiceStatus;
-use App\Enums\LineStatus;
 use App\Events\InvoiceStatusChanged;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 class Invoice extends Model
 {
@@ -20,13 +20,18 @@ class Invoice extends Model
         'invoice_date',
         'currency',
         'total_amount',     // integer minor units — CLAUDE.md convention
-        'total_variance',   // integer minor units — negative = net overcharge
+        'total_variance',   // integer minor units — positive = overcharge
         'file_path',
         'file_hash',
         'original_filename',
         'duplicate_of',
-        'status',
         'raw_ai_response',
+    ];
+
+    // 'status' is intentionally not fillable: writes go through transitionTo()
+    // (manual stages) or InvoiceLineObserver -> syncStatusFromLines() (derived).
+    protected $attributes = [
+        'status' => 'uploaded',
     ];
 
     protected $casts = [
@@ -62,10 +67,9 @@ class Invoice extends Model
     }
 
     /**
-     * Transition the invoice to a new status.
-     *
-     * Per CLAUDE.md rule 7: every state transition MUST write to invoice_events.
-     * Validates the transition is allowed via InvoiceStatus::canTransitionTo().
+     * Move the invoice through pre-matching stages (upload, extraction, matching
+     * start, duplicate handling). Line-derived statuses are refused here —
+     * {@see InvoiceLineObserver} is their only writer (CLAUDE.md rule 3).
      *
      * @throws \InvalidArgumentException if the transition is not allowed
      */
@@ -73,58 +77,73 @@ class Invoice extends Model
         InvoiceStatus $to,
         ?int $actorId = null,
         ?array $metadata = null,
+        string $eventType = 'status_transition',
     ): self {
         $from = $this->status;
 
-        if (!$from->canTransitionTo($to)) {
+        if ($to->isLineDerived() || ! $from->canTransitionTo($to)) {
             throw new \InvalidArgumentException(
                 "Invalid status transition: {$from->value} → {$to->value}"
             );
         }
 
-        $this->update(['status' => $to]);
+        DB::transaction(fn () => $this->writeStatus($to, $actorId, $metadata, $eventType));
 
-        // Append-only audit log — CLAUDE.md rule 7.
+        return $this;
+    }
+
+    /**
+     * Derive the status from the lines and persist it when it changed.
+     *
+     * Called only by InvoiceLineObserver on InvoiceLine saved/deleted.
+     * Takes a row lock so two line writes cannot race.
+     */
+    public function syncStatusFromLines(): void
+    {
+        DB::transaction(function (): void {
+            $current = static::query()->lockForUpdate()->find($this->getKey());
+
+            if ($current === null) {
+                return;
+            }
+
+            $lineStatuses = $current->lines()->get()
+                ->map(fn (InvoiceLine $line) => $line->status);
+
+            $derived = InvoiceStatus::fromLineStatuses($lineStatuses, $current->status);
+
+            if ($derived !== null && $derived !== $current->status) {
+                $current->writeStatus(
+                    $derived,
+                    auth()->id(),
+                    ['source' => 'line_statuses'],
+                    'status_transition',
+                );
+            }
+
+            $this->setAttribute('status', $current->status);
+            $this->syncOriginalAttribute('status');
+        });
+    }
+
+    /** Persist a status with its audit row (CLAUDE.md rule 7) and broadcast after commit. */
+    public function writeStatus(InvoiceStatus $to, ?int $actorId, ?array $metadata, string $eventType): void
+    {
+        $from = $this->status;
+
+        $this->forceFill(['status' => $to])->save();
+
         $this->events()->create([
             'actor_id'    => $actorId,
-            'event_type'  => "status_transition",
+            'event_type'  => $eventType,
             'from_status' => $from->value,
             'to_status'   => $to->value,
             'metadata'    => $metadata,
             'created_at'  => now(),
         ]);
 
-        // Broadcast real-time update via Reverb.
-        broadcast(new InvoiceStatusChanged($this));
-
-        return $this;
-    }
-
-    /**
-     * Derive and persist the invoice status from its lines' statuses.
-     *
-     * Per CLAUDE.md rule 3:
-     *  - Invoice status is DERIVED — do not set it directly.
-     *  - Never reject a whole invoice for one bad line.
-     *
-     * Derivation logic (updated for new pipeline):
-     *  - Any line is mismatched   → Invoice is 'needs_review'
-     *  - All lines are 'approved' → Invoice is 'approved'
-     *  - All lines are 'matched'  → Invoice is 'matched'
-     *  - Otherwise                → Invoice is 'extracting' (still processing)
-     */
-    public function syncStatusFromLines(): void
-    {
-        $statuses = $this->lines()->pluck('status')
-            ->map(fn (string $s) => LineStatus::from($s));
-
-        $derived = match (true) {
-            $statuses->contains(fn (LineStatus $s) => $s->isMismatch())      => InvoiceStatus::NeedsReview,
-            $statuses->every(fn (LineStatus $s) => $s === LineStatus::Approved) => InvoiceStatus::Approved,
-            $statuses->every(fn (LineStatus $s) => $s === LineStatus::Matched)  => InvoiceStatus::Matched,
-            default                                                              => InvoiceStatus::Extracting,
-        };
-
-        $this->update(['status' => $derived]);
+        DB::afterCommit(function (): void {
+            broadcast(new InvoiceStatusChanged($this));
+        });
     }
 }

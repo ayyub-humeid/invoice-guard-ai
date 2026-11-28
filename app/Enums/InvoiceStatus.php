@@ -2,6 +2,8 @@
 
 namespace App\Enums;
 
+use Illuminate\Support\Collection;
+
 enum InvoiceStatus: string
 {
     // ── Upload & Extraction pipeline ──
@@ -19,25 +21,23 @@ enum InvoiceStatus: string
     // ── Duplicate detection ──
     case DuplicateSuspect = 'duplicate_suspect';
 
-    // ── Approval pipeline ──
-    case PendingApproval  = 'pending_approval';
-    case Approved         = 'approved';
+    // ── Approval pipeline (line-derived) ──
+    case OnHold            = 'on_hold';
     case PartiallyApproved = 'partially_approved';
-    case Rejected         = 'rejected';
+    case Rejected          = 'rejected';
 
-    // ── Final ──
-    case Posted           = 'posted';
+    // ── Final (line-derived) ──
+    case Posted = 'posted';
 
     /**
-     * Map of each status to its valid next statuses.
+     * Manual transitions allowed through Invoice::transitionTo().
      *
-     * uploaded -> queued -> extracting -> (extracted | extraction_failed)
-     * extracted -> matching -> (needs_review | matched)
-     * matched -> [price validation] -> (pending_approval | needs_review)
-     * needs_review -> [price validation / human fix] -> (matched | pending_approval | rejected)
-     * pending_approval -> (approved | partially_approved | rejected)
-     * approved | partially_approved -> posted
-     * extraction_failed -> queued  (retry)
+     *   uploaded -> queued -> extracting -> (extracted | extraction_failed)
+     *   extracted -> matching
+     *   extraction_failed -> queued (retry)
+     *
+     * From matching onwards the status is derived from the lines
+     * (see fromLineStatuses()) and InvoiceLineObserver is its single writer.
      */
     public function allowedTransitions(): array
     {
@@ -46,18 +46,9 @@ enum InvoiceStatus: string
             self::Queued           => [self::Extracting],
             self::Extracting       => [self::Extracted, self::ExtractionFailed],
             self::Extracted        => [self::Matching],
-            self::ExtractionFailed => [self::Queued],              // retry
-            self::Matching         => [self::NeedsReview, self::Matched],
-            // Price validation (Session 9) runs out of matched/needs_review and
-            // routes to pending_approval (clean) or needs_review (variance found).
-            self::NeedsReview      => [self::Matched, self::PendingApproval, self::Rejected],
-            self::Matched          => [self::PendingApproval, self::NeedsReview],
+            self::ExtractionFailed => [self::Queued],
             self::DuplicateSuspect => [self::Queued, self::Rejected],
-            self::PendingApproval  => [self::Approved, self::PartiallyApproved, self::Rejected],
-            self::Approved         => [self::Posted],
-            self::PartiallyApproved => [self::Posted],
-            self::Rejected         => [],
-            self::Posted           => [],
+            default                => [],
         };
     }
 
@@ -66,10 +57,55 @@ enum InvoiceStatus: string
         return in_array($to, $this->allowedTransitions(), true);
     }
 
-    /** Terminal statuses accept no further transitions. */
-    public function isTerminal(): bool
+    /** Statuses that are written only by InvoiceLineObserver (CLAUDE.md rule 3). */
+    public function isLineDerived(): bool
     {
-        return empty($this->allowedTransitions());
+        return in_array($this, [
+            self::NeedsReview,
+            self::Matched,
+            self::OnHold,
+            self::PartiallyApproved,
+            self::Posted,
+        ], true);
+    }
+
+    /**
+     * The invoice status implied by the line statuses, or null when there is
+     * nothing to derive (e.g. still pre-matching).
+     *
+     * Rules (Session 11 Part A):
+     *   every undecided line approved or rejected          -> posted
+     *   some approved, others still undecided              -> partially_approved
+     *   any unresolved exception                           -> needs_review
+     *   every undecided line held                          -> on_hold
+     *   every undecided line matched                       -> matched
+     *   any line still pending                             -> leave unchanged
+     *
+     * @param  Collection<int, LineStatus>  $lines
+     */
+    public static function fromLineStatuses(Collection $lines, self $current): ?self
+    {
+        if ($lines->isEmpty()) {
+            return $current === self::Matching || $current->isLineDerived()
+                ? self::NeedsReview
+                : null;
+        }
+
+        if ($lines->contains(LineStatus::Pending)) {
+            return null;
+        }
+
+        $decided   = $lines->filter(fn (LineStatus $s) => $s->isDecided());
+        $undecided = $lines->reject(fn (LineStatus $s) => $s->isDecided());
+
+        return match (true) {
+            $undecided->isEmpty()                                              => self::Posted,
+            $decided->contains(LineStatus::Approved)                           => self::PartiallyApproved,
+            $undecided->contains(fn (LineStatus $s) => $s->isException())      => self::NeedsReview,
+            $undecided->every(fn (LineStatus $s) => $s->isHeld())              => self::OnHold,
+            $undecided->every(fn (LineStatus $s) => $s === LineStatus::Matched) => self::Matched,
+            default                                                            => self::NeedsReview,
+        };
     }
 
     /**
@@ -82,14 +118,11 @@ enum InvoiceStatus: string
             self::Uploaded, self::Queued, self::DuplicateSuspect       => 0,
             self::Extracting, self::Extracted, self::ExtractionFailed  => 1,
             self::Matching, self::NeedsReview, self::Matched           => 2,
-            self::PendingApproval, self::Approved, self::PartiallyApproved,
+            self::OnHold, self::PartiallyApproved,
             self::Rejected, self::Posted                               => 3,
         };
     }
 
-    /**
-     * Whether this step is "completed" (past it, not currently on it).
-     */
     public function isStepCompleted(int $step): bool
     {
         return $this->pipelineStep() > $step;
@@ -98,20 +131,19 @@ enum InvoiceStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Uploaded         => 'Uploaded',
-            self::Queued           => 'Queued',
-            self::Extracting       => 'Extracting',
-            self::Extracted        => 'Extracted',
-            self::ExtractionFailed => 'Extraction Failed',
-            self::Matching         => 'Matching',
-            self::NeedsReview      => 'Needs Review',
-            self::Matched          => 'Matched',
-            self::DuplicateSuspect => 'Duplicate Suspect',
-            self::PendingApproval  => 'Pending Approval',
-            self::Approved         => 'Approved',
+            self::Uploaded          => 'Uploaded',
+            self::Queued            => 'Queued',
+            self::Extracting        => 'Extracting',
+            self::Extracted         => 'Extracted',
+            self::ExtractionFailed  => 'Extraction Failed',
+            self::Matching          => 'Matching',
+            self::NeedsReview       => 'Needs Review',
+            self::Matched           => 'Matched',
+            self::DuplicateSuspect  => 'Duplicate Suspect',
+            self::OnHold            => 'On Hold',
             self::PartiallyApproved => 'Partially Approved',
-            self::Rejected         => 'Rejected',
-            self::Posted           => 'Posted',
+            self::Rejected          => 'Rejected',
+            self::Posted            => 'Posted',
         };
     }
 }

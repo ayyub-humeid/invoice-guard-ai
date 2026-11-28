@@ -26,9 +26,9 @@ use Throwable;
  *   0.50 – 0.85   → review_needed (candidate item kept for the Review Center)
  *   < 0.50        → not_found
  *
- * confirmMatch() closes the loop: a human confirmation in the Review Center
- * (Session 12) writes a vendor_item_aliases row, so the same vendor + text
- * becomes an instant Step 1 hit next time.
+ * confirmMatch() closes the loop: a human confirmation writes a vendor_item_aliases
+ * row AND re-runs price validation. The resulting line status is decided by the
+ * price check — not by confirmMatch itself.
  *
  * Per CLAUDE.md rule 9 all matching logic lives here, not in the job/controller.
  */
@@ -45,15 +45,11 @@ class ItemMatchingService
 
     public function __construct(
         private readonly EmbeddingService $embeddings,
+        private readonly PriceValidationService $prices,
     ) {}
 
     /**
      * Resolve (and persist) the invoice's vendor from the AI extraction payload.
-     *
-     * Step 1 aliases are PER VENDOR, so matching needs one. The extractor only
-     * captures vendor_name / vendor_tax_number as free text — here that is mapped
-     * to a vendors row (tax number first, then name), creating one if needed.
-     * Returns null only when the invoice carries no vendor info at all.
      */
     public function resolveVendor(Invoice $invoice): ?Vendor
     {
@@ -110,7 +106,7 @@ class ItemMatchingService
         $rawText  = $line->raw_item_text;
         $vendorId = $line->invoice->vendor_id;
 
-        // ── Step 1: exact alias — verbatim text, scoped to the vendor ─────────────
+        // Step 1: exact alias scoped to the vendor.
         if ($vendorId !== null && trim($rawText) !== '') {
             $aliasItemId = VendorItemAlias::query()
                 ->where('vendor_id', $vendorId)
@@ -122,23 +118,19 @@ class ItemMatchingService
             }
         }
 
-        // ── Step 2: fuzzy trigram similarity on items.name ───────────────────────
+        // Step 2: fuzzy trigram similarity on items.name.
         $fuzzy = $this->fuzzyCandidate($rawText);
-
         if ($fuzzy !== null && $fuzzy->sim >= self::AUTO_ACCEPT) {
             return MatchResult::matched((int) $fuzzy->id, (float) $fuzzy->sim, 'fuzzy');
         }
 
-        // ── Step 3: semantic nearest neighbour on items.embedding ────────────────
+        // Step 3: semantic nearest neighbour on items.embedding.
         $embedding = $this->embeddingCandidate($rawText);
-
         if ($embedding !== null && $embedding->sim >= self::AUTO_ACCEPT) {
             return MatchResult::matched((int) $embedding->id, (float) $embedding->sim, 'embedding');
         }
 
-        // ── Gate: best near-miss from Step 2 / Step 3 ───────────────────────────
         $best = $this->bestOf($fuzzy, $embedding);
-
         if ($best !== null && $best->sim > self::FLOOR) {
             return MatchResult::review((int) $best->id, (float) $best->sim, $best->method);
         }
@@ -147,7 +139,8 @@ class ItemMatchingService
     }
 
     /**
-     * Match the line and persist the result to status / item_id / mismatch_reason.
+     * Match the line and persist the result through InvoiceLine::transitionTo()
+     * so an invoice_events row is written for every outcome (CLAUDE.md rule 7).
      */
     public function applyToLine(InvoiceLine $line): MatchResult
     {
@@ -166,11 +159,18 @@ class ItemMatchingService
             )],
         };
 
-        $line->update([
-            'item_id'         => $itemId,
-            'status'          => $status,
-            'mismatch_reason' => $reason,
-        ]);
+        $line->transitionTo(
+            $status,
+            metadata: [
+                'stage'      => 'item_matching',
+                'method'     => $result->method,
+                'confidence' => round($result->confidence, 4),
+            ],
+            attributes: [
+                'item_id'         => $itemId,
+                'mismatch_reason' => $reason,
+            ],
+        );
 
         Log::channel('invoices')->info("ItemMatchingService: line #{$line->id} -> {$status->value}", [
             'invoice_id' => $line->invoice_id,
@@ -186,13 +186,22 @@ class ItemMatchingService
     /**
      * Close the loop: a human confirmed this line maps to $confirmedItemId.
      *
-     * Writes a per-vendor alias so the same vendor + raw_text is an instant Step 1
-     * hit on future invoices, then marks the line matched. Called from the Review
-     * Center (Session 12).
+     * Writes the per-vendor alias, records the `item_confirmed` event, then
+     * re-runs the price check — which decides the line's final status
+     * (matched, price_mismatch or no_contract). confirmMatch NEVER sets status
+     * directly, so confirming an over-contract item lands in price_mismatch.
+     *
+     * @throws \DomainException if the line was already approved or rejected
      */
-    public function confirmMatch(InvoiceLine $line, int $confirmedItemId): void
+    public function confirmMatch(InvoiceLine $line, int $confirmedItemId, ?int $actorId = null): void
     {
-        DB::transaction(function () use ($line, $confirmedItemId): void {
+        if ($line->status->isDecided()) {
+            throw new \DomainException("Line #{$line->id} is already {$line->status->value}.");
+        }
+
+        $actorId ??= auth()->id();
+
+        DB::transaction(function () use ($line, $confirmedItemId, $actorId): void {
             $vendorId = $line->invoice->vendor_id;
 
             if ($vendorId !== null && trim($line->raw_item_text) !== '') {
@@ -202,11 +211,25 @@ class ItemMatchingService
                 );
             }
 
-            $line->update([
-                'item_id'         => $confirmedItemId,
-                'status'          => LineStatus::Matched,
-                'mismatch_reason' => null,
-            ]);
+            // Move the line into a priceable state. Pending here means
+            // "item confirmed, price not yet checked"; the next transition is
+            // written by the price check below.
+            $line->transitionTo(
+                LineStatus::Pending,
+                actorId: $actorId,
+                metadata: ['confidence' => self::HUMAN_CONFIRMED_CONFIDENCE],
+                attributes: [
+                    'item_id'         => $confirmedItemId,
+                    'mismatch_reason' => null,
+                    'resolved_price'  => null,
+                    'expected_price'  => null,
+                    'variance_amount' => null,
+                ],
+                eventType: 'item_confirmed',
+            );
+
+            // Price check decides the final status; it also writes its own event.
+            $this->prices->validate($line);
         });
 
         Log::channel('invoices')->info("ItemMatchingService: line #{$line->id} match confirmed by human", [
@@ -216,11 +239,6 @@ class ItemMatchingService
         ]);
     }
 
-    /**
-     * Highest-similarity item whose trigram similarity to $rawText clears the floor.
-     * FLOOR is an internal constant (not user input) so it is inlined into the SQL
-     * to keep the comparison a real-vs-real one.
-     */
     private function fuzzyCandidate(string $rawText): ?object
     {
         if (trim($rawText) === '') {
@@ -241,11 +259,6 @@ class ItemMatchingService
             : (object) ['id' => $row->id, 'sim' => (float) $row->sim, 'method' => 'fuzzy'];
     }
 
-    /**
-     * Nearest item by cosine distance on the semantic embedding of $rawText.
-     * Degrades to null (not an error) when the embedding provider is unavailable
-     * or no item has been embedded yet.
-     */
     private function embeddingCandidate(string $rawText): ?object
     {
         if (trim($rawText) === '') {
