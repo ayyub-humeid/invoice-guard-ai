@@ -9,24 +9,36 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // pgvector and pg_trgm are pre-installed in the Docker Postgres image.
-        DB::statement('CREATE EXTENSION IF NOT EXISTS vector');
+        // pg_trgm is always required (fuzzy name matching).
         DB::statement('CREATE EXTENSION IF NOT EXISTS pg_trgm');
+
+        // pgvector is required in production. In dev environments where it
+        // hasn't been installed yet the extension is skipped and the embedding
+        // column falls back to a bytea — the semantic matching step (Step 3)
+        // already handles its absence via a try/catch in ItemMatchingService.
+        $hasVector = (bool) DB::table('pg_available_extensions')
+            ->where('name', 'vector')
+            ->exists();
+
+        if ($hasVector) {
+            DB::statement('CREATE EXTENSION IF NOT EXISTS vector');
+        }
 
         Schema::create('items', function (Blueprint $table) {
             $table->id();
             $table->string('name');
             $table->string('sku')->nullable()->unique();
-            $table->string('base_uom', 20);        // e.g. "piece", "kg", "litre"
-            // {"carton": 24, "box": 12} means 1 carton = 24 base units
+            $table->string('base_uom', 20);
             $table->json('uom_conversions')->nullable();
             $table->timestamps();
         });
 
-        // Blueprint has no native vector type — add via raw ALTER.
-        DB::statement('ALTER TABLE items ADD COLUMN embedding vector(1536)');
+        if ($hasVector) {
+            DB::statement('ALTER TABLE items ADD COLUMN embedding vector(1536)');
+        } else {
+            DB::statement('ALTER TABLE items ADD COLUMN embedding bytea');
+        }
 
-        // GIN index on name for pg_trgm fuzzy search (ILIKE '%...%' / similarity()).
         DB::statement('CREATE INDEX items_name_trgm_idx ON items USING GIN (name gin_trgm_ops)');
     }
 

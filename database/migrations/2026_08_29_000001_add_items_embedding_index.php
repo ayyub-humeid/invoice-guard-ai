@@ -15,7 +15,11 @@ return new class extends Migration
      */
     public function up(): void
     {
-        DB::statement('CREATE INDEX IF NOT EXISTS items_embedding_hnsw_idx ON items USING hnsw (embedding vector_cosine_ops)');
+        $hasVector = (bool) DB::table('pg_extension')->where('extname', 'vector')->exists();
+
+        if ($hasVector) {
+            DB::statement('CREATE INDEX IF NOT EXISTS items_embedding_hnsw_idx ON items USING hnsw (embedding vector_cosine_ops)');
+        }
     }
 
     public function down(): void
