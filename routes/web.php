@@ -1,10 +1,13 @@
 <?php
 
+use App\Http\Controllers\Auth\SocialiteController;
 use App\Http\Controllers\ContractController;
+use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\InvoiceApprovalController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\InvoiceReceivingController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\VendorController;
-use App\Http\Controllers\Auth\SocialiteController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -38,8 +41,25 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/invoices/{invoice}/retry', [InvoiceController::class, 'retry'])
         ->name('invoices.retry');
 
+    // ── Session 11: approval (financial, no stock effect) ──
+    Route::post('/invoices/{invoice}/lines/{line}/approve', [InvoiceApprovalController::class, 'approve'])
+        ->name('invoices.lines.approve');
+    Route::post('/invoices/{invoice}/lines/{line}/hold', [InvoiceApprovalController::class, 'hold'])
+        ->name('invoices.lines.hold');
+    Route::post('/invoices/{invoice}/lines/{line}/reject', [InvoiceApprovalController::class, 'reject'])
+        ->name('invoices.lines.reject');
+    Route::post('/invoices/{invoice}/approve-all-matched', [InvoiceApprovalController::class, 'approveAllMatched'])
+        ->name('invoices.approve_all_matched');
+
+    // ── Session 11: receiving (physical, posts to stock) ──
+    Route::post('/invoices/{invoice}/receive', [InvoiceReceivingController::class, 'store'])
+        ->name('invoices.receive');
+
+    // ── Session 11: inventory (derived from stock_movements) ──
+    Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
+    Route::get('/inventory/{item}', [InventoryController::class, 'show'])->name('inventory.show');
+
     Route::get('/profile/settings', function () {
         return Inertia::render('Profile/Settings');
     })->name('profile.settings');
 });
-
