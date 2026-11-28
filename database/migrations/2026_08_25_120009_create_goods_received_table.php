@@ -17,13 +17,16 @@ return new class extends Migration
         Schema::create('goods_received', function (Blueprint $table) {
             $table->id();
             $table->foreignId('invoice_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('invoice_line_id')->constrained('invoice_lines')->cascadeOnDelete();
-            $table->foreignId('item_id')->constrained()->restrictOnDelete();
-            $table->decimal('quantity', 12, 4);
-            $table->string('uom', 20);
+            // Legacy per-line columns (pre-Session-11). Receipts now use the
+            // header + goods_received_lines model; these fields stay nullable
+            // for backwards compatibility and will be dropped once nothing reads them.
+            $table->foreignId('invoice_line_id')->nullable()->constrained('invoice_lines')->nullOnDelete();
+            $table->foreignId('item_id')->nullable()->constrained()->nullOnDelete();
+            $table->decimal('quantity', 12, 4)->nullable();
+            $table->string('uom', 20)->nullable();
             $table->timestamp('received_at');
-            // Nullable for future system-generated GRNs; MVP always requires a human actor.
-            $table->foreignId('received_by')->nullable()->constrained('users')->nullOnDelete();
+            // Per CLAUDE.md rule 8: strictly requires a human actor.
+            $table->foreignId('received_by')->constrained('users')->restrictOnDelete();
             // No updated_at — GRN records are immutable once posted.
             $table->timestamp('created_at')->useCurrent();
 
