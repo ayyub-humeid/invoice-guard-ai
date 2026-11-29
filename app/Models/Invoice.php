@@ -16,6 +16,7 @@ class Invoice extends Model
 
     protected $fillable = [
         'vendor_id',
+        'batch_id',
         'invoice_number',
         'invoice_date',
         'currency',
@@ -43,6 +44,11 @@ class Invoice extends Model
     public function vendor(): BelongsTo
     {
         return $this->belongsTo(Vendor::class);
+    }
+
+    public function batch(): BelongsTo
+    {
+        return $this->belongsTo(Batch::class);
     }
 
     public function lines(): HasMany
