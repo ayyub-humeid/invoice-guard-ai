@@ -44,10 +44,39 @@ export type InvoiceStatus =
     | 'rejected'
     | 'posted';
 
+export type BatchStatus = 'open' | 'under_review' | 'closed' | 'archived';
+
+export interface Batch {
+    id: number;
+    name: string;
+    description: string | null;
+    notes: string | null;
+    vendor_id: number | null;
+    vendor?: Vendor | null;
+    status: BatchStatus;
+    created_by: number;
+    creator?: User | null;
+    archived_at: string | null;
+    created_at: string;
+    updated_at: string;
+    invoices_count?: number;
+}
+
+export interface BatchMetrics {
+    invoice_count: number;
+    flagged_count: number;
+    approved_count: number;
+    total_overcharge: number;
+    total_amount: number;
+    progress: number;
+}
+
 export interface Invoice {
     id: number;
     vendor_id: number | null;
     vendor?: Vendor | null;
+    batch_id: number | null;
+    batch?: Batch | null;
     invoice_number: string | null;
     invoice_date: string | null;
     currency: string;

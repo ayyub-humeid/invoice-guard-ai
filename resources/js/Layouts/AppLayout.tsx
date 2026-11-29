@@ -3,7 +3,7 @@ import { FlashMessage } from '@/Components/FlashMessage';
 import { cn } from '@/lib/utils';
 import { useTranslate } from '@/lib/useTranslate';
 import { LanguageToggle } from '@/Components/LanguageToggle';
-import { Package, Users, FileText, LayoutDashboard, Receipt, Archive, LogOut, User as UserIcon } from 'lucide-react';
+import { Package, Users, FileText, LayoutDashboard, Receipt, Archive, Layers, LogOut, User as UserIcon } from 'lucide-react';
 import type { PageProps } from '@/types';
 import { Button } from '@/Components/ui/Button';
 import { useState, useRef, useEffect } from 'react';
@@ -34,6 +34,7 @@ export default function AppLayout({ children, title }: AppLayoutProps) {
     const navItems = [
         { href: '/dashboard', label: t('nav.dashboard') || 'Dashboard', icon: LayoutDashboard },
         { href: '/invoices', label: t('nav.invoices') || 'Invoices', icon: Receipt },
+        { href: '/batches', label: t('nav.batches') || 'Batches', icon: Layers },
         { href: '/vendors', label: t('nav.vendors'), icon: Users },
         { href: '/items', label: t('nav.items'), icon: Package },
         { href: '/contracts', label: t('nav.contracts'), icon: FileText },
