@@ -3,10 +3,12 @@
 namespace App\Services;
 
 use App\Enums\InvoiceStatus;
+use App\Enums\LineStatus;
 use App\Helpers\FileHelper;
 use App\Jobs\ProcessInvoiceJob;
 use App\Models\Invoice;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -15,21 +17,22 @@ use Illuminate\Validation\ValidationException;
 class InvoiceService
 {
     /**
-     * Upload multiple invoice files.
+     * Upload multiple invoice files, optionally into a batch.
      *
      * For each file: validate → store → hash → check duplicate → create record → dispatch job.
      * Per CLAUDE.md rule 6: AI never runs in the HTTP request — dispatches queued job.
      * Per CLAUDE.md rule 9: all business logic lives here, not in the controller.
      *
      * @param  array<UploadedFile>  $files
+     * @param  int|null  $batchId  Session 14: optional batch to attach every uploaded invoice to.
      * @return Collection<int, Invoice>
      */
-    public function upload(array $files): Collection
+    public function upload(array $files, ?int $batchId = null): Collection
     {
         $invoices = collect();
 
         foreach ($files as $file) {
-            $invoice = DB::transaction(function () use ($file) {
+            $invoice = DB::transaction(function () use ($file, $batchId) {
                 // Store file using the default disk (FileHelper — no explicit disk).
                 $stored = FileHelper::storeUpload($file, 'invoices');
 
@@ -37,6 +40,7 @@ class InvoiceService
                 $existingInvoice = Invoice::where('file_hash', $stored['hash'])->first();
 
                 $invoice = Invoice::create([
+                    'batch_id'          => $batchId,
                     'invoice_number'    => null,  // populated by AI extraction
                     'invoice_date'      => null,  // populated by AI extraction
                     'total_amount'      => 0,     // populated by AI extraction
@@ -76,15 +80,66 @@ class InvoiceService
     }
 
     /**
-     * Paginated list of invoices with optional search and status filter.
+     * Paginated invoices for the workspace.
+     *
+     * @param  int|string|null  $batch  batch id, 'none' for unassigned, null for all
+     * @param  string|null  $view  work state key of InvoiceStatus::workViews(), null for all
      */
     public function list(
         ?string $search = null,
-        ?string $status = null,
+        int|string|null $batch = null,
+        ?string $view = null,
         int $perPage = 20,
     ): LengthAwarePaginator {
+        $statuses = InvoiceStatus::workViews()[$view] ?? null;
+
+        return $this->filtered($search, $batch)
+            ->with(['vendor:id,name', 'batch:id,name'])
+            ->withCount(['lines as flagged_lines_count' => fn ($q) => $q->whereIn(
+                'status',
+                collect(LineStatus::cases())->filter->isException()->map->value->all(),
+            )])
+            ->when($statuses, fn ($q) => $q->whereIn('status', $statuses))
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate($perPage)
+            ->withQueryString();
+    }
+
+    /**
+     * Number of invoices behind each work-state tab, for the same search and batch.
+     *
+     * @return array<string,int>
+     */
+    public function viewCounts(?string $search = null, int|string|null $batch = null): array
+    {
+        $byStatus = $this->filtered($search, $batch)
+            ->toBase()
+            ->selectRaw('status, COUNT(*) AS total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $counts = ['all' => (int) $byStatus->sum()];
+
+        foreach (InvoiceStatus::workViews() as $view => $statuses) {
+            $counts[$view] = (int) $byStatus->only($statuses)->sum();
+        }
+
+        return $counts;
+    }
+
+    /** @return array{all:int, unassigned:int} */
+    public function batchTotals(): array
+    {
+        return [
+            'all'        => Invoice::count(),
+            'unassigned' => Invoice::whereNull('batch_id')->count(),
+        ];
+    }
+
+    private function filtered(?string $search, int|string|null $batch): Builder
+    {
         return Invoice::query()
-            ->with('vendor')
             ->when($search, function ($query, $search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('original_filename', 'ILIKE', "%{$search}%")
@@ -92,12 +147,8 @@ class InvoiceService
                       ->orWhereHas('vendor', fn ($v) => $v->where('name', 'ILIKE', "%{$search}%"));
                 });
             })
-            ->when($status, function ($query, $status) {
-                $query->where('status', $status);
-            })
-            ->orderByDesc('created_at')
-            ->paginate($perPage)
-            ->withQueryString();
+            ->when($batch === 'none', fn ($q) => $q->whereNull('batch_id'))
+            ->when(is_int($batch), fn ($q) => $q->where('batch_id', $batch));
     }
 
     /**

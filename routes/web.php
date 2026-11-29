@@ -40,6 +40,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('invoices', InvoiceController::class)
         ->only(['index', 'store', 'show']);
 
+    Route::post('/invoices/move-batch', [InvoiceController::class, 'moveBatch'])
+        ->name('invoices.move_batch');
+
     // ── Session 14: Batch ──
     Route::resource('batches', BatchController::class)
         ->only(['index', 'show', 'store', 'update', 'destroy']);
