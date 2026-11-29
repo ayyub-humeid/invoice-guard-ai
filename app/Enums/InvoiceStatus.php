@@ -30,6 +30,27 @@ enum InvoiceStatus: string
     case Posted = 'posted';
 
     /**
+     * Status values grouped by what the user has to do, for the workspace tabs.
+     *
+     * @return array<string, list<string>>
+     */
+    public static function workViews(): array
+    {
+        $values = fn (self ...$cases) => array_map(fn (self $c) => $c->value, $cases);
+
+        return [
+            'action' => $values(
+                self::NeedsReview, self::Matched, self::PartiallyApproved,
+                self::OnHold, self::DuplicateSuspect, self::ExtractionFailed,
+            ),
+            'processing' => $values(
+                self::Uploaded, self::Queued, self::Extracting, self::Extracted, self::Matching,
+            ),
+            'done' => $values(self::Posted, self::Rejected),
+        ];
+    }
+
+    /**
      * Manual transitions allowed through Invoice::transitionTo().
      *
      *   uploaded -> queued -> extracting -> (extracted | extraction_failed)
