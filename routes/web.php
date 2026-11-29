@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\SocialiteController;
+use App\Http\Controllers\BatchController;
 use App\Http\Controllers\ContractController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\InvoiceApprovalController;
@@ -37,6 +38,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::resource('invoices', InvoiceController::class)
         ->only(['index', 'store', 'show']);
+
+    // ── Session 14: Batch ──
+    Route::resource('batches', BatchController::class)
+        ->only(['index', 'show', 'store', 'update', 'destroy']);
+    Route::post('/batches/{batch}/archive', [BatchController::class, 'archive'])
+        ->name('batches.archive');
 
     Route::post('/invoices/{invoice}/retry', [InvoiceController::class, 'retry'])
         ->name('invoices.retry');
