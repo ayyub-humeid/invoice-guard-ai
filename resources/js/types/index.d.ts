@@ -41,8 +41,43 @@ export type InvoiceStatus =
     | 'pending_approval'
     | 'approved'
     | 'partially_approved'
+    | 'on_hold'
     | 'rejected'
     | 'posted';
+
+export type LineStatus =
+    | 'pending'
+    | 'matched'
+    | 'review_needed'
+    | 'price_mismatch'
+    | 'no_contract'
+    | 'uom_mismatch'
+    | 'not_found'
+    | 'approved'
+    | 'rejected'
+    | 'held'
+    | 'disputed';
+
+export type ReceivingStatus = 'not_received' | 'partial' | 'complete' | 'over';
+
+export interface LineEvidence {
+    contract_id: number;
+    contract_number: string | null;
+    valid_from: string;
+    valid_to: string | null;
+    tier_min_qty: number | null;
+    tier_agreed_price: number | null;
+    uom_factor: number | null;
+    uom_from: string;
+    uom_to: string | null;
+    match_method: string | null;
+    confidence: number;
+}
+
+export interface ReviewLine extends InvoiceLine {
+    evidence: LineEvidence | null;
+    receiving_status: ReceivingStatus;
+}
 
 export type BatchStatus = 'open' | 'under_review' | 'closed' | 'archived';
 

@@ -29,6 +29,7 @@ const statusConfig: Record<InvoiceStatus, { color: string; pulse?: boolean }> = 
     pending_approval:   { color: 'badge-blue' },
     approved:           { color: 'bg-success-bg text-success' },
     partially_approved: { color: 'bg-warning-bg text-warning' },
+    on_hold:            { color: 'badge-gray' },
     rejected:           { color: 'bg-danger-bg text-danger' },
     posted:             { color: 'bg-success-bg text-success' },
 };
@@ -38,7 +39,7 @@ function getPipelineStep(status: InvoiceStatus): number {
         uploaded: 0, queued: 0, duplicate_suspect: 0,
         extracting: 1, extracted: 1, extraction_failed: 1,
         matching: 2, needs_review: 2, matched: 2,
-        pending_approval: 3, approved: 3, partially_approved: 3, rejected: 3, posted: 3,
+        pending_approval: 3, approved: 3, partially_approved: 3, on_hold: 3, rejected: 3, posted: 3,
     };
     return map[status] ?? 0;
 }
@@ -149,8 +150,11 @@ export default function InvoicesShow({ invoice }: Props) {
                                 {t('invoices.retry')}
                             </Button>
                         )}
-                        {(currentStatus === 'matched' || currentStatus === 'needs_review') && (
-                            <Button>
+                        {(currentStatus === 'matched' || currentStatus === 'needs_review'
+                            || currentStatus === 'partially_approved' || currentStatus === 'on_hold') && (
+                            <Button
+                                onClick={() => router.visit(`/invoices/${invoice.id}/review`)}
+                            >
                                 {t('invoices.review')}
                             </Button>
                         )}
