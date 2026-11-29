@@ -95,6 +95,7 @@ export interface Batch {
     created_at: string;
     updated_at: string;
     invoices_count?: number;
+    action_count?: number;
 }
 
 export interface BatchMetrics {
@@ -112,6 +113,7 @@ export interface Invoice {
     vendor?: Vendor | null;
     batch_id: number | null;
     batch?: Batch | null;
+    flagged_lines_count?: number;
     invoice_number: string | null;
     invoice_date: string | null;
     currency: string;
