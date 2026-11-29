@@ -7,6 +7,7 @@ use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\InvoiceApprovalController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\InvoiceReceivingController;
+use App\Http\Controllers\InvoiceReviewController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\VendorController;
 use Illuminate\Support\Facades\Route;
@@ -47,6 +48,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::post('/invoices/{invoice}/retry', [InvoiceController::class, 'retry'])
         ->name('invoices.retry');
+
+    // ── Session 13: Review Center ──
+    Route::get('/invoices/{invoice}/review', [InvoiceReviewController::class, 'show'])
+        ->name('invoices.review');
+    Route::get('/invoices/items/search', [InvoiceReviewController::class, 'searchItems'])
+        ->name('invoices.items.search');
+    Route::post('/invoices/{invoice}/lines/{line}/confirm-match', [InvoiceReviewController::class, 'confirmMatch'])
+        ->name('invoices.lines.confirm_match');
 
     // ── Session 11: approval (financial, no stock effect) ──
     Route::post('/invoices/{invoice}/lines/{line}/approve', [InvoiceApprovalController::class, 'approve'])
