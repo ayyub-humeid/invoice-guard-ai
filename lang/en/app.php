@@ -346,6 +346,7 @@ return [
             'no_active_contract' => 'No active contract on the invoice date',
             'qty_below_contract_minimum' => 'Quantity below contract minimum',
             'price_variance' => 'Billed price differs from contract price',
+            'uom_conversion_missing' => 'No conversion for this unit',
             'item_unresolved' => 'Item not resolved',
         ],
         'variance' => [
@@ -431,6 +432,9 @@ return [
         'matched_item' => 'Matched Item',
         'qty_uom' => 'Qty / UOM',
         'price_comparison' => 'Billed / Contract',
+        'over_line' => ':amount over on this line',
+        'under_line' => ':amount under on this line',
+        'no_conversion' => 'Add this unit to the item to compare',
         'no_contract_label' => 'No contract',
         'select_item' => 'Search and select item...',
         'confirm_item' => 'Confirm',

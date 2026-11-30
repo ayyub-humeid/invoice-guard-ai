@@ -1,5 +1,5 @@
 import { Check, Pause, X } from 'lucide-react';
-import { needsReason } from '@/Components/invoices/review/lineStatus';
+import { isUnpriced, needsReason } from '@/Components/invoices/review/lineStatus';
 import { Button } from '@/Components/ui/Button';
 import { useTranslate } from '@/lib/useTranslate';
 import type { LineStatus } from '@/types';
@@ -16,15 +16,17 @@ export function LineRowActions({ status, onApprove, onOpen }: Props) {
 
     return (
         <div className="flex items-center justify-end gap-1">
-            <Button
-                size="sm"
-                variant="outline"
-                className="h-7 border-success/30 text-xs text-success hover:bg-success-bg"
-                onClick={needsReason(status) ? onOpen : onApprove}
-            >
-                <Check className="h-3 w-3" />
-                {t('review.approve')}
-            </Button>
+            {!isUnpriced(status) && (
+                <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 border-success/30 text-xs text-success hover:bg-success-bg"
+                    onClick={needsReason(status) ? onOpen : onApprove}
+                >
+                    <Check className="h-3 w-3" />
+                    {t('review.approve')}
+                </Button>
+            )}
             <Button size="sm" variant="outline" className="h-7 text-xs" onClick={onOpen}>
                 <Pause className="h-3 w-3" />
                 {t('review.hold')}

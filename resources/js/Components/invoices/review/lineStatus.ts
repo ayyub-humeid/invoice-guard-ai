@@ -29,6 +29,9 @@ export const isUnconfirmed = (status: LineStatus) => status === 'review_needed' 
 /** A final human decision. */
 export const isDecided = (status: LineStatus) => status === 'approved' || status === 'rejected';
 
+/** No unit conversion yet, so there is no price to approve. */
+export const isUnpriced = (status: LineStatus) => status === 'uom_mismatch';
+
 /** Approving these lines requires a written reason. */
 export const needsReason = (status: LineStatus) => status === 'price_mismatch' || status === 'no_contract';
 

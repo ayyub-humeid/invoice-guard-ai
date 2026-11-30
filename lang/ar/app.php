@@ -344,6 +344,7 @@ return [
             'no_active_contract' => 'لا يوجد عقد ساري في تاريخ الفاتورة',
             'qty_below_contract_minimum' => 'الكمية أقل من الحد الأدنى للعقد',
             'price_variance' => 'السعر المفوتر يختلف عن سعر العقد',
+            'uom_conversion_missing' => 'لا يوجد تحويل لهذه الوحدة',
             'item_unresolved' => 'لم يتم تحديد المنتج',
         ],
         'variance' => [
@@ -429,6 +430,9 @@ return [
         'matched_item' => 'المنتج المطابق',
         'qty_uom' => 'الكمية / الوحدة',
         'price_comparison' => 'المفوتر / العقد',
+        'over_line' => 'زيادة :amount على هذا البند',
+        'under_line' => 'نقص :amount على هذا البند',
+        'no_conversion' => 'أضف تحويل هذه الوحدة للمنتج للمقارنة',
         'no_contract_label' => 'لا يوجد عقد',
         'select_item' => 'ابحث واختر المنتج...',
         'confirm_item' => 'تأكيد',

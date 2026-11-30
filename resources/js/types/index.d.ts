@@ -146,7 +146,7 @@ export interface InvoiceLine {
     /** Contract price this line was compared against (minor units), null when none resolved. */
     resolved_price: number | null;
     expected_price: number | null;
-    /** billed_price − resolved_price. > 0 = vendor overcharge, < 0 = undercharge. */
+    /** Whole line: (billed - contract) per billed unit x quantity. > 0 overcharge, < 0 undercharge. */
     variance_amount: number | null;
     confidence: number;
     created_at: string;

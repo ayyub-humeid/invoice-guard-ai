@@ -1,5 +1,5 @@
 import { Check, Pause, X } from 'lucide-react';
-import { needsReason } from '@/Components/invoices/review/lineStatus';
+import { isUnpriced, needsReason } from '@/Components/invoices/review/lineStatus';
 import type { LineDecisions } from '@/Components/invoices/review/useLineDecisions';
 import { Button } from '@/Components/ui/Button';
 import { Input } from '@/Components/ui/Input';
@@ -28,7 +28,11 @@ export function DecisionForm({ line, decisions }: { line: ReviewLine; decisions:
                     size="sm"
                     className="h-8 bg-success text-xs text-white hover:bg-success/90"
                     onClick={() => decisions.approve(line)}
-                    disabled={pending || (needsReason(line.status as LineStatus) && !hasReason)}
+                    disabled={
+                        pending
+                        || isUnpriced(line.status as LineStatus)
+                        || (needsReason(line.status as LineStatus) && !hasReason)
+                    }
                 >
                     <Check className="h-3 w-3" />
                     {t('review.approve')}
