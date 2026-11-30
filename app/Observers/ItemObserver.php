@@ -4,6 +4,7 @@ namespace App\Observers;
 
 use App\Jobs\GenerateItemEmbeddingJob;
 use App\Models\Item;
+use App\Services\PriceValidationService;
 
 /**
  * Keeps items.embedding in sync with items.name.
@@ -22,6 +23,11 @@ class ItemObserver
     {
         if ($item->wasChanged('name')) {
             $this->queueEmbedding($item);
+        }
+
+        // New or changed conversions can make waiting lines comparable, or change their result.
+        if ($item->wasChanged(['base_uom', 'uom_conversions'])) {
+            app(PriceValidationService::class)->revalidateItem($item->id);
         }
     }
 

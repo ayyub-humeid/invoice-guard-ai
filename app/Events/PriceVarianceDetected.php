@@ -23,7 +23,7 @@ class PriceVarianceDetected implements ShouldBroadcastNow
 
     /**
      * @param  int  $mismatchCount  number of lines with a price variance
-     * @param  int  $totalVariance  sum of line variance_amount (minor units; >0 = net overcharge)
+     * @param  int  $totalVariance  sum of line overcharges (minor units)
      * @param  array<int,array{line_id:int,item_id:int|null,billed_price:int,contract_price:int,variance_amount:int}>  $lines
      *         variance lines, sorted by variance_amount DESC (largest overcharge first)
      */

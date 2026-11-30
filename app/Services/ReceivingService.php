@@ -194,7 +194,8 @@ class ReceivingService
                 'base_uom'        => $item->base_uom,
                 'factor'          => $factor,
                 'accepted_base'   => $accepted * $factor,
-                'unit_cost'       => (int) ($invLine->resolved_price ?? $invLine->billed_price),
+                // Per base unit: the contract price, else the billed price divided by the conversion.
+                'unit_cost'       => (int) ($invLine->resolved_price ?? round($invLine->billed_price / $factor)),
                 'note'            => $row['note'] ?? null,
             ];
         }

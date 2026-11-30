@@ -95,7 +95,7 @@ class PriceValidationJob implements ShouldQueue
                 'line_id'         => $l->id,
                 'item_id'         => $l->item_id,
                 'billed_price'    => (int) $l->billed_price,
-                'contract_price'  => (int) $l->resolved_price,
+                'contract_price'  => (int) $l->expected_price, // per billed unit, like billed_price
                 'variance_amount' => (int) $l->variance_amount,
             ])
             ->all();

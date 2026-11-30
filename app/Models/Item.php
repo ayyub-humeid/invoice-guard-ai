@@ -60,13 +60,14 @@ class Item extends Model
      */
     public function toBaseUnits(float $qty, string $fromUom): ?float
     {
-        if (strtolower($fromUom) === strtolower($this->base_uom)) {
+        $from = strtolower(trim($fromUom));
+
+        if ($from === strtolower($this->base_uom)) {
             return $qty;
         }
 
-        $conversions = $this->uom_conversions ?? [];
-        $factor = $conversions[strtolower($fromUom)] ?? null;
+        $factor = (float) (($this->uom_conversions ?? [])[$from] ?? 0);
 
-        return $factor !== null ? $qty * (float) $factor : null;
+        return $factor > 0 ? $qty * $factor : null;
     }
 }

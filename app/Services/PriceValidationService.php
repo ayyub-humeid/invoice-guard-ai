@@ -16,19 +16,26 @@ use Illuminate\Support\Facades\Log;
  * looks up the agreed contract price valid on the INVOICE DATE (CLAUDE.md rule 4)
  * via {@see ContractPriceResolver} and compares it against what the vendor billed.
  *
+ * Contract prices are per item BASE unit; invoice prices are per BILLED unit
+ * (carton, sack...). The unit is converted first (CLAUDE.md rule 5):
+ * the billed unit price is compared with contract price x conversion factor.
+ *
  * Outcomes written onto the LINE (CLAUDE.md rule 3 — status lives on lines):
  *
- *   no contract price   -> no_contract    (mismatch_reason classifies why)
- *   billed === contract -> matched        (variance 0)
- *   billed !== contract -> price_mismatch (variance = billed − contract)
+ *   no conversion for the unit -> uom_mismatch   (nothing is compared)
+ *   no contract price          -> no_contract    (mismatch_reason classifies why)
+ *   billed === expected        -> matched        (variance 0)
+ *   billed !== expected        -> price_mismatch
  *
- * Unconfirmed lines (review_needed, not_found, uom_mismatch) are SKIPPED.
+ * Unconfirmed lines (review_needed, not_found) are SKIPPED.
  * Lines with a human decision (approved, rejected, held) are also skipped.
- * Confirming an item re-runs this check on the line.
+ * Confirming an item, or changing its unit conversions, re-runs this check.
  *
- * Variance sign convention: variance_amount = billed − contract.
- *   > 0  vendor OVER-billed → overcharge (flag red)
- *   < 0  vendor under-billed → rare, logged but not flagged
+ * Stored on the line:
+ *   resolved_price  contract price per base unit
+ *   expected_price  contract price per billed unit
+ *   variance_amount (billed - expected) x quantity, for the whole line
+ *                   > 0 overcharge, < 0 undercharge
  */
 class PriceValidationService
 {
@@ -38,6 +45,7 @@ class PriceValidationService
         LineStatus::Matched,
         LineStatus::PriceMismatch,
         LineStatus::NoContract,
+        LineStatus::UomMismatch,    // re-checked once the conversion exists
     ];
 
     public function __construct(
@@ -78,8 +86,8 @@ class PriceValidationService
      * Price-check one line.
      *
      * Only runs when the line has a confirmed item AND is in a priceable status.
-     * Review_needed / not_found / uom_mismatch / approved / rejected / held are
-     * left untouched (CLAUDE.md: never price-check an unconfirmed item).
+     * Review_needed / not_found / approved / rejected / held are left untouched
+     * (CLAUDE.md: never price-check an unconfirmed item).
      *
      * @return LineStatus|null the resulting status, or null if the line was skipped
      */
@@ -90,62 +98,103 @@ class PriceValidationService
         }
 
         return DB::transaction(function () use ($line): LineStatus {
-            $invoice     = $line->invoice;
-            $vendorId    = $invoice->vendor_id;
-            $invoiceDate = $invoice->invoice_date;  // Carbon|null (date cast)
-            $qtyBase     = (float) $line->quantity_in_base_uom;
-            $billed      = (int) $line->billed_price;
+            $line->load('item'); // the item may have just changed
 
-            $contractPrice = ($vendorId === null || $invoiceDate === null)
-                ? null
-                : $this->resolver->resolve($vendorId, (int) $line->item_id, $invoiceDate, $qtyBase);
+            $invoice = $line->invoice;
+            $factor  = $line->item?->toBaseUnits(1.0, (string) $line->uom);
 
-            if ($contractPrice === null) {
-                $reason = ($vendorId === null || $invoiceDate === null)
-                    ? 'no_contract'
-                    : $this->classifyUnresolvedReason($vendorId, (int) $line->item_id, $invoiceDate->toDateString(), $qtyBase);
-
-                $line->transitionTo(
-                    LineStatus::NoContract,
-                    metadata: ['stage' => 'price_validation', 'reason' => $reason],
-                    attributes: [
-                        'mismatch_reason' => $reason,
-                        'resolved_price'  => null,
-                        'expected_price'  => null,
-                        'variance_amount' => 0,
-                    ],
-                );
+            if ($factor === null) {
+                $this->markUnpriced($line, LineStatus::UomMismatch, 'uom_conversion_missing');
             } else {
-                $variance = $billed - $contractPrice;
-                $status   = $variance === 0 ? LineStatus::Matched : LineStatus::PriceMismatch;
-                $changed  = $line->status !== $status
-                    || $line->resolved_price !== $contractPrice
-                    || $line->variance_amount !== $variance;
-
-                $line->transitionTo(
-                    $status,
-                    metadata: [
-                        'stage'           => 'price_validation',
-                        'contract_price'  => $contractPrice,
-                        'billed_price'    => $billed,
-                        'variance_amount' => $variance,
-                    ],
-                    attributes: [
-                        'mismatch_reason' => $variance === 0 ? null : 'price_variance',
-                        'resolved_price'  => $contractPrice,
-                        'expected_price'  => $contractPrice,
-                        'variance_amount' => $variance,
-                    ],
-                    // A matching price keeps the line "matched": record it as its own step, not a second "line matched".
-                    // A re-run that changes nothing still writes nothing.
-                    eventType: $status === LineStatus::Matched && $changed ? 'price_validated' : null,
-                );
+                $this->comparePrice($line, $invoice, $factor);
             }
 
-            $invoice->update(['total_variance' => (int) $invoice->lines()->sum('variance_amount')]);
+            // Only overcharges are totalled: an undercharge must not hide one.
+            $invoice->update([
+                'total_variance' => (int) $invoice->lines()->where('variance_amount', '>', 0)->sum('variance_amount'),
+            ]);
 
             return $line->status;
         });
+    }
+
+    /** Re-check every undecided line of an item, e.g. after its unit conversions change. */
+    public function revalidateItem(int $itemId): void
+    {
+        InvoiceLine::query()
+            ->with('invoice')
+            ->where('item_id', $itemId)
+            ->whereIn('status', array_map(fn (LineStatus $s) => $s->value, self::PRICEABLE))
+            ->chunkById(100, function ($lines): void {
+                foreach ($lines as $line) {
+                    $this->validate($line);
+                }
+            });
+    }
+
+    private function comparePrice(InvoiceLine $line, Invoice $invoice, float $factor): void
+    {
+        $vendorId    = $invoice->vendor_id;
+        $invoiceDate = $invoice->invoice_date;  // Carbon|null (date cast)
+        $qtyBase     = (float) $line->quantity_in_base_uom;
+
+        $contractPrice = ($vendorId === null || $invoiceDate === null)
+            ? null
+            : $this->resolver->resolve($vendorId, (int) $line->item_id, $invoiceDate, $qtyBase);
+
+        if ($contractPrice === null) {
+            $reason = ($vendorId === null || $invoiceDate === null)
+                ? 'no_contract'
+                : $this->classifyUnresolvedReason($vendorId, (int) $line->item_id, $invoiceDate->toDateString(), $qtyBase);
+
+            $this->markUnpriced($line, LineStatus::NoContract, $reason);
+
+            return;
+        }
+
+        $billed     = (int) $line->billed_price;
+        $expected   = $contractPrice * $factor;          // per billed unit
+        $difference = $billed - $expected;
+        $matches    = abs($difference) < 0.5;            // equal to the nearest minor unit
+        $variance   = $matches ? 0 : (int) round($difference * (float) $line->quantity);
+        $status     = $matches ? LineStatus::Matched : LineStatus::PriceMismatch;
+        $changed    = $line->status !== $status
+            || $line->resolved_price !== $contractPrice
+            || $line->variance_amount !== $variance;
+
+        $line->transitionTo(
+            $status,
+            metadata: [
+                'stage'           => 'price_validation',
+                'contract_price'  => $contractPrice,
+                'uom_factor'      => $factor,
+                'billed_price'    => $billed,
+                'variance_amount' => $variance,
+            ],
+            attributes: [
+                'mismatch_reason' => $matches ? null : 'price_variance',
+                'resolved_price'  => $contractPrice,
+                'expected_price'  => (int) round($expected),
+                'variance_amount' => $variance,
+            ],
+            // A matching price keeps the line "matched": record it as its own step, not a second "line matched".
+            // A re-run that changes nothing still writes nothing.
+            eventType: $matches && $changed ? 'price_validated' : null,
+        );
+    }
+
+    private function markUnpriced(InvoiceLine $line, LineStatus $status, string $reason): void
+    {
+        $line->transitionTo(
+            $status,
+            metadata: ['stage' => 'price_validation', 'reason' => $reason, 'uom' => $line->uom],
+            attributes: [
+                'mismatch_reason' => $reason,
+                'resolved_price'  => null,
+                'expected_price'  => null,
+                'variance_amount' => 0,
+            ],
+        );
     }
 
     /**

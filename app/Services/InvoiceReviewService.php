@@ -56,12 +56,13 @@ class InvoiceReviewService
             return null;
         }
 
-        $tier = $contractLine->tiers()
-            ->where('min_qty', '<=', (float) $line->quantity_in_base_uom)
+        $item    = $line->item;
+        $qtyBase = $line->quantity_in_base_uom; // null without a unit conversion
+
+        $tier = $qtyBase === null ? null : $contractLine->tiers()
+            ->where('min_qty', '<=', $qtyBase)
             ->orderByDesc('min_qty')
             ->first();
-
-        $item = $line->item;
 
         return [
             'contract_id'       => $contract->id,

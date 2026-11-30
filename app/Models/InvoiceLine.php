@@ -22,15 +22,15 @@ class InvoiceLine extends Model
         'item_id',
         'quantity',
         'uom',
-        'billed_price',    // integer minor units — CLAUDE.md convention
+        'billed_price',    // integer minor units, per billed unit as printed
         'line_total',      // integer minor units
         'status',
         'mismatch_reason',
-        'expected_price',  // integer minor units, nullable — alias of resolved_price
-        'resolved_price',  // integer minor units, nullable — contract price compared against (Session 9)
-        // Session 9 convention: billed_price − resolved_price.
+        'expected_price',  // integer minor units, nullable — contract price per billed unit
+        'resolved_price',  // integer minor units, nullable — contract price per item base unit
+        // (billed_price - expected price) x quantity, for the whole line.
         //   > 0  vendor OVER-billed (overcharge — flag red in the Review Center)
-        //   < 0  vendor under-billed (rare — logged, not flagged)
+        //   < 0  vendor under-billed
         'variance_amount',
         'confidence',
     ];
@@ -95,16 +95,15 @@ class InvoiceLine extends Model
     }
 
     /**
-     * Quantity expressed in the matched item's base UOM.
-     *
-     * Extraction (Session 6) already normalises quantities to base units and item
-     * matching (Session 8) confirms the base UOM, so this is currently just
-     * `quantity`. Exposed as a named accessor so price-comparison code reads
-     * against an explicit "already converted" contract (CLAUDE.md rule 5).
+     * The billed quantity converted to the item's base UOM (CLAUDE.md rule 5):
+     * `quantity` is stored as printed, e.g. 60 cartons. Null while the item is
+     * unknown or it has no conversion for this unit.
      */
     protected function quantityInBaseUom(): Attribute
     {
-        return Attribute::get(fn (): float => (float) $this->quantity);
+        return Attribute::get(
+            fn (): ?float => $this->item?->toBaseUnits((float) $this->quantity, (string) $this->uom),
+        );
     }
 
     public function invoice(): BelongsTo
