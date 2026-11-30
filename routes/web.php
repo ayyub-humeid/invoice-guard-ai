@@ -58,15 +58,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/invoices/items/search', [InvoiceReviewController::class, 'searchItems'])
         ->name('invoices.items.search');
     Route::post('/invoices/{invoice}/lines/{line}/confirm-match', [InvoiceReviewController::class, 'confirmMatch'])
-        ->name('invoices.lines.confirm_match');
+        ->name('invoices.lines.confirm_match')
+        ->scopeBindings();
 
     // ── Session 11: approval (financial, no stock effect) ──
+    // scopeBindings: {line} must belong to {invoice}, otherwise 404.
     Route::post('/invoices/{invoice}/lines/{line}/approve', [InvoiceApprovalController::class, 'approve'])
-        ->name('invoices.lines.approve');
+        ->name('invoices.lines.approve')
+        ->scopeBindings();
     Route::post('/invoices/{invoice}/lines/{line}/hold', [InvoiceApprovalController::class, 'hold'])
-        ->name('invoices.lines.hold');
+        ->name('invoices.lines.hold')
+        ->scopeBindings();
     Route::post('/invoices/{invoice}/lines/{line}/reject', [InvoiceApprovalController::class, 'reject'])
-        ->name('invoices.lines.reject');
+        ->name('invoices.lines.reject')
+        ->scopeBindings();
     Route::post('/invoices/{invoice}/approve-all-matched', [InvoiceApprovalController::class, 'approveAllMatched'])
         ->name('invoices.approve_all_matched');
 
