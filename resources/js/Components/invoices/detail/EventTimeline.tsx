@@ -1,10 +1,13 @@
 import { Clock } from 'lucide-react';
+import { usePage } from '@inertiajs/react';
+import { formatDateTime } from '@/lib/date';
 import { useTranslate } from '@/lib/useTranslate';
-import type { InvoiceEvent } from '@/types';
+import type { InvoiceEvent, PageProps } from '@/types';
 
 /** The audit trail written to invoice_events. */
 export function EventTimeline({ events }: { events: InvoiceEvent[] }) {
     const t = useTranslate();
+    const { locale } = usePage<PageProps>().props;
 
     if (events.length === 0) return null;
 
@@ -21,7 +24,9 @@ export function EventTimeline({ events }: { events: InvoiceEvent[] }) {
                         </div>
                         <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-sm font-medium text-primary">{event.event_type}</span>
+                                <span className="text-sm font-medium text-primary">
+                                    {t(`invoices.events.${event.event_type}`)}
+                                </span>
                                 {event.from_status && event.to_status && (
                                     <span className="text-xs text-secondary">
                                         {t(`invoices.status_labels.${event.from_status}`)}
@@ -31,7 +36,7 @@ export function EventTimeline({ events }: { events: InvoiceEvent[] }) {
                                 )}
                             </div>
                             <p className="mt-0.5 text-xs text-muted">
-                                {new Date(event.created_at).toLocaleString()}
+                                {formatDateTime(event.created_at, locale)}
                             </p>
                         </div>
                     </div>

@@ -1,12 +1,13 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { StatusBadge } from '@/Components/invoices/StatusBadge';
 import { InvoiceRowAction } from '@/Components/invoices/workspace/InvoiceRowAction';
 import { Checkbox } from '@/Components/ui/Checkbox';
 import { TableCell, TableRow } from '@/Components/ui/Table';
+import { formatCalendarDate, formatDate } from '@/lib/date';
 import { money } from '@/lib/money';
 import { useTranslate } from '@/lib/useTranslate';
 import { cn } from '@/lib/utils';
-import type { Invoice } from '@/types';
+import type { Invoice, PageProps } from '@/types';
 
 interface Props {
     invoice: Invoice;
@@ -17,6 +18,7 @@ interface Props {
 
 export function InvoiceRow({ invoice, selected, showBatch, onToggle }: Props) {
     const t = useTranslate();
+    const { locale } = usePage<PageProps>().props;
     const flagged = invoice.flagged_lines_count ?? 0;
 
     return (
@@ -37,7 +39,9 @@ export function InvoiceRow({ invoice, selected, showBatch, onToggle }: Props) {
                     {invoice.invoice_number ?? invoice.original_filename ?? `#${invoice.id}`}
                 </Link>
                 <span className="block truncate text-xs text-secondary">
-                    {invoice.invoice_date?.slice(0, 10) ?? new Date(invoice.created_at).toLocaleDateString()}
+                    {invoice.invoice_date
+                        ? formatCalendarDate(invoice.invoice_date, locale)
+                        : formatDate(invoice.created_at, locale)}
                     {showBatch && invoice.batch && ` · ${invoice.batch.name}`}
                 </span>
             </TableCell>

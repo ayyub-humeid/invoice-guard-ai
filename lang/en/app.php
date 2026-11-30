@@ -178,6 +178,7 @@ return [
         'ml' => 'Milliliter',
         'bottle' => 'Bottle',
         'unit' => 'Unit',
+        'sack' => 'Sack',
     ],
 
     // ── System Status Messages ──
@@ -257,6 +258,26 @@ return [
         'timeline' => 'Timeline',
         'lines' => 'Invoice Lines',
         'no_lines' => 'No lines extracted yet.',
+        // invoice_events.event_type values (invoice-level + LineStatus::eventType()).
+        'events' => [
+            'uploaded' => 'Invoice uploaded',
+            'duplicate_detected' => 'Possible duplicate detected',
+            'vendor_resolved' => 'Vendor resolved',
+            'batch_moved' => 'Moved between batches',
+            'goods_received_posted' => 'Goods received posted',
+            'status_transition' => 'Status changed',
+            'line_pending' => 'Line pending',
+            'line_matched' => 'Line matched',
+            'line_review_needed' => 'Line needs review',
+            'price_mismatch' => 'Price mismatch detected',
+            'line_no_contract' => 'No contract found for line',
+            'line_uom_ambiguous' => 'Unit of measure ambiguous',
+            'line_not_found' => 'Item not found',
+            'line_approved' => 'Line approved',
+            'line_rejected' => 'Line rejected',
+            'line_held' => 'Line put on hold',
+            'line_disputed' => 'Line disputed',
+        ],
         'pipeline' => [
             'upload' => 'Upload',
             'extract' => 'Extract',

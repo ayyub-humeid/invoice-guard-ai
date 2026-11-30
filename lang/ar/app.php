@@ -177,6 +177,7 @@ return [
         'ml' => 'مل',
         'bottle' => 'زجاجة',
         'unit' => 'وحدة',
+        'sack' => 'شوال',
     ],
 
     // ── System Status Messages ──
@@ -256,6 +257,25 @@ return [
         'timeline' => 'الجدول الزمني',
         'lines' => 'بنود الفاتورة',
         'no_lines' => 'لم يتم استخراج بنود بعد.',
+        'events' => [
+            'uploaded' => 'تم رفع الفاتورة',
+            'duplicate_detected' => 'يُحتمل أنها فاتورة مكررة',
+            'vendor_resolved' => 'تم تحديد المورد',
+            'batch_moved' => 'تم نقلها بين الدفعات',
+            'goods_received_posted' => 'تم تسجيل استلام البضاعة',
+            'status_transition' => 'تغيّرت الحالة',
+            'line_pending' => 'البند قيد الانتظار',
+            'line_matched' => 'تمت مطابقة البند',
+            'line_review_needed' => 'البند يحتاج مراجعة',
+            'price_mismatch' => 'تم رصد فرق في السعر',
+            'line_no_contract' => 'لا يوجد عقد لهذا البند',
+            'line_uom_ambiguous' => 'وحدة القياس غير واضحة',
+            'line_not_found' => 'لم يتم العثور على المنتج',
+            'line_approved' => 'تمت الموافقة على البند',
+            'line_rejected' => 'تم رفض البند',
+            'line_held' => 'تم تعليق البند',
+            'line_disputed' => 'البند متنازع عليه',
+        ],
         'pipeline' => [
             'upload' => 'الرفع',
             'extract' => 'الاستخراج',
