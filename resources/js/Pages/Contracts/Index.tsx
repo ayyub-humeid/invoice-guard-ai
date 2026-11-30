@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { Head, router, useForm, Link } from '@inertiajs/react';
+import { Head, router, useForm, usePage, Link } from '@inertiajs/react';
 import AppLayout from '@/Layouts/AppLayout';
 import { Button } from '@/Components/ui/Button';
 import { Input } from '@/Components/ui/Input';
@@ -13,6 +13,7 @@ import {
 } from '@/Components/ui/Table';
 import { Pagination } from '@/Components/ui/Pagination';
 import { Plus, Trash2, Search, FileText } from 'lucide-react';
+import { formatCalendarDate } from '@/lib/date';
 import { useTranslate } from '@/lib/useTranslate';
 import type { PageProps, PaginatedData, Vendor } from '@/types';
 
@@ -51,6 +52,7 @@ const emptyForm: ContractForm = {
 
 export default function ContractsIndex({ contracts, vendors, filters }: Props) {
     const t = useTranslate();
+    const { locale } = usePage<PageProps>().props;
     const [dialogOpen, setDialogOpen] = useState(false);
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [deleting, setDeleting] = useState<Contract | null>(null);
@@ -172,11 +174,13 @@ export default function ContractsIndex({ contracts, vendors, filters }: Props) {
                                         </Link>
                                     </TableCell>
                                     <TableCell>{contract.vendor?.name}</TableCell>
-                                    <TableCell>{contract.valid_from}</TableCell>
-                                    <TableCell className="text-secondary">{contract.valid_to ?? '—'}</TableCell>
+                                    <TableCell>{formatCalendarDate(contract.valid_from, locale)}</TableCell>
+                                    <TableCell className="text-secondary">
+                                        {contract.valid_to ? formatCalendarDate(contract.valid_to, locale) : '—'}
+                                    </TableCell>
                                     <TableCell>
                                         <span className={`px-2 py-1 rounded-full text-xs font-medium ${contract.status === 'active' ? 'bg-green-500/10 text-green-500' : 'bg-red-500/10 text-red-500'}`}>
-                                            {contract.status}
+                                            {t(`contracts.${contract.status}`)}
                                         </span>
                                     </TableCell>
                                     <TableCell>

@@ -31,6 +31,8 @@ class SaveContractRequest extends FormRequest
             'lines'           => 'nullable|array',
             'lines.*.item_id' => 'required|exists:items,id',
             'lines.*.free_goods_rule' => 'nullable|array',
+            'lines.*.free_goods_rule.buy' => 'required_with:lines.*.free_goods_rule|integer|min:1',
+            'lines.*.free_goods_rule.get' => 'required_with:lines.*.free_goods_rule|integer|min:1',
             'lines.*.notes'   => 'nullable|string',
             'lines.*.tiers'   => 'required|array|min:1',
             'lines.*.tiers.*.min_qty' => 'required|integer|min:0',
@@ -42,5 +44,23 @@ class SaveContractRequest extends FormRequest
         }
 
         return $rules;
+    }
+
+    /** @return array<string, string> Translated field names for validation messages. */
+    public function attributes(): array
+    {
+        return collect([
+            'vendor_id'                    => 'vendor',
+            'contract_number'              => 'contract_number',
+            'valid_from'                   => 'valid_from',
+            'valid_to'                     => 'valid_to',
+            'status'                       => 'status',
+            'lines.*.item_id'              => 'select_item',
+            'lines.*.free_goods_rule.buy'  => 'buy_qty',
+            'lines.*.free_goods_rule.get'  => 'free_qty',
+            'lines.*.tiers'                => 'tiers',
+            'lines.*.tiers.*.min_qty'      => 'min_qty',
+            'lines.*.tiers.*.agreed_price' => 'agreed_price',
+        ])->map(fn (string $key) => __("app.contracts.{$key}"))->all();
     }
 }
