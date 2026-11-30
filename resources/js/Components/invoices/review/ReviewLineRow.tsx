@@ -2,7 +2,7 @@ import { useUomLabel } from '@/lib/useUomLabel';
 import { Check, X } from 'lucide-react';
 import { ItemSearchDropdown } from '@/Components/invoices/review/ItemSearchDropdown';
 import { LineRowActions } from '@/Components/invoices/review/LineRowActions';
-import { isDecided, isUnconfirmed, lineStatusVariant, receivingVariant } from '@/Components/invoices/review/lineStatus';
+import { isDecided, isUnconfirmed, lineStatusRow, lineStatusVariant, receivingVariant } from '@/Components/invoices/review/lineStatus';
 import { PriceComparison } from '@/Components/invoices/review/PriceComparison';
 import { Badge } from '@/Components/ui/Badge';
 import { useTranslate } from '@/lib/useTranslate';
@@ -40,8 +40,8 @@ export function ReviewLineRow({
             ref={rowRef}
             className={cn(
                 'cursor-pointer border-b border-border transition-colors last:border-0',
-                focused && 'bg-gold/5',
-                decided && 'opacity-60',
+                lineStatusRow[status],
+                focused && 'outline outline-2 -outline-offset-2 outline-gold',
             )}
             onClick={onToggle}
         >

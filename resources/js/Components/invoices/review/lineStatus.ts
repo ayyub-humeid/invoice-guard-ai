@@ -31,3 +31,18 @@ export const isDecided = (status: LineStatus) => status === 'approved' || status
 
 /** Approving these lines requires a written reason. */
 export const needsReason = (status: LineStatus) => status === 'price_mismatch' || status === 'no_contract';
+
+/** Row tint by status, so a reviewer can scan the invoice by colour before reading. */
+export const lineStatusRow: Record<LineStatus, string> = {
+    pending: '',
+    matched: 'bg-success-bg/60',
+    approved: 'bg-success-bg',
+    price_mismatch: 'bg-danger-bg',
+    rejected: 'bg-danger-bg',
+    no_contract: 'bg-warning-bg',
+    review_needed: 'bg-warning-bg',
+    not_found: 'bg-warning-bg',
+    uom_mismatch: 'bg-warning-bg',
+    held: 'bg-surface',
+    disputed: 'bg-surface',
+};
