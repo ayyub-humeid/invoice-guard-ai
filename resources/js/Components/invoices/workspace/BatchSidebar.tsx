@@ -1,24 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { router } from '@inertiajs/react';
 import { Inbox, Layers, Plus, Search } from 'lucide-react';
+import { visitInvoices, type Filters } from '@/Components/invoices/workspace/filters';
 import { Input } from '@/Components/ui/Input';
 import { Select } from '@/Components/ui/Select';
 import { Button } from '@/Components/ui/Button';
 import { useTranslate } from '@/lib/useTranslate';
 import { cn } from '@/lib/utils';
 import type { Batch } from '@/types';
-
-export type Filters = {
-    search?: string;
-    batch?: string;
-    view?: string;
-    batch_search?: string;
-};
-
-export function visitInvoices(filters: Filters) {
-    const query = Object.fromEntries(Object.entries(filters).filter(([, value]) => value));
-    router.get('/invoices', query, { preserveState: true, preserveScroll: true, replace: true });
-}
 
 interface Props {
     batches: Batch[];
