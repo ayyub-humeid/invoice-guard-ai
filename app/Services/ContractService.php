@@ -10,12 +10,17 @@ use InvalidArgumentException;
 
 class ContractService
 {
+    public function __construct(
+        private readonly ContractPriceResolver $resolver,
+    ) {
+    }
+
     /**
      * Create a new contract with lines and tiers.
      */
     public function createContract(array $data): Contract
     {
-        return DB::transaction(function () use ($data) {
+        $contract = DB::transaction(function () use ($data) {
             $this->validateDateOverlap($data['vendor_id'], $data['valid_from'], $data['valid_to'] ?? null);
 
             $contract = Contract::create([
@@ -34,6 +39,10 @@ class ContractService
 
             return $contract->load('lines.tiers', 'vendor');
         });
+
+        $this->resolver->invalidate($contract->vendor_id);
+
+        return $contract;
     }
 
     /**
@@ -41,7 +50,7 @@ class ContractService
      */
     public function updateContract(Contract $contract, array $data): Contract
     {
-        return DB::transaction(function () use ($contract, $data) {
+        $contract = DB::transaction(function () use ($contract, $data) {
             if (isset($data['valid_from']) || isset($data['valid_to'])) {
                 $validFrom = $data['valid_from'] ?? $contract->valid_from;
                 $validTo = array_key_exists('valid_to', $data) ? $data['valid_to'] : $contract->valid_to;
@@ -63,6 +72,10 @@ class ContractService
 
             return $contract->load('lines.tiers', 'vendor');
         });
+
+        $this->resolver->invalidate($contract->vendor_id);
+
+        return $contract;
     }
 
     /**
@@ -70,9 +83,15 @@ class ContractService
      */
     public function deleteContract(Contract $contract): bool
     {
-        return DB::transaction(function () use ($contract) {
+        $vendorId = $contract->vendor_id;
+
+        $deleted = DB::transaction(function () use ($contract) {
             return $contract->delete();
         });
+
+        $this->resolver->invalidate($vendorId);
+
+        return $deleted;
     }
 
     /**
