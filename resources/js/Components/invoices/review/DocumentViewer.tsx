@@ -81,13 +81,13 @@ export function DocumentViewer({
                 ) : pdf ? (
                     <object data={url} type="application/pdf" className="h-full w-full">
                         <a href={url} target="_blank" rel="noreferrer" className="text-sm text-link underline">
-                            {name ?? 'Open PDF'}
+                            {name ?? t('invoices.file.open')}
                         </a>
                     </object>
                 ) : (
                     <img
                         src={url}
-                        alt={name ?? 'Invoice'}
+                        alt={name ?? t('invoices.invoice')}
                         className="max-w-none transition-transform duration-100"
                         style={{
                             transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,

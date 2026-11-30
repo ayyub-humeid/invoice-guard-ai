@@ -1,3 +1,7 @@
+import { usePage } from '@inertiajs/react';
+import { formatCalendarDate } from '@/lib/date';
+import type { PageProps } from '@/types';
+import { useUomLabel } from '@/lib/useUomLabel';
 import { symbolMoney } from '@/lib/money';
 import { useTranslate } from '@/lib/useTranslate';
 import type { LineEvidence } from '@/types';
@@ -5,6 +9,10 @@ import type { LineEvidence } from '@/types';
 /** Why the line was judged: contract, validity, price tier, unit conversion and match confidence. */
 export function EvidencePanel({ evidence, currency }: { evidence: LineEvidence; currency: string }) {
     const t = useTranslate();
+    const uomLabel = useUomLabel();
+    const { locale } = usePage<PageProps>().props;
+    const from = formatCalendarDate(evidence.valid_from, locale);
+    const to = evidence.valid_to ? formatCalendarDate(evidence.valid_to, locale) : null;
 
     return (
         <div className="mt-2 space-y-2 rounded-md border border-border bg-surface p-4 text-sm">
@@ -20,10 +28,10 @@ export function EvidencePanel({ evidence, currency }: { evidence: LineEvidence; 
                 </div>
                 <div>
                     <span className="text-xs text-muted">
-                        {t('review.validity', { from: evidence.valid_from, to: evidence.valid_to ?? '—' })}
+                        {t('review.validity', { from, to: to ?? '—' })}
                     </span>
                     <p className="font-medium text-primary">
-                        {evidence.valid_from} → {evidence.valid_to ?? '∞'}
+                        {from} → {to ?? '∞'}
                     </p>
                 </div>
                 {evidence.tier_min_qty !== null && evidence.tier_agreed_price !== null && (
@@ -41,9 +49,9 @@ export function EvidencePanel({ evidence, currency }: { evidence: LineEvidence; 
                         <span className="text-xs text-muted">
                             {t('review.uom_conversion', {
                                 qty: 1,
-                                from: evidence.uom_from,
+                                from: uomLabel(evidence.uom_from),
                                 result: evidence.uom_factor,
-                                to: evidence.uom_to,
+                                to: uomLabel(evidence.uom_to),
                             })}
                         </span>
                     </div>

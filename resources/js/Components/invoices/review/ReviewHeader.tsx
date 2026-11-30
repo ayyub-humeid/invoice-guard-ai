@@ -1,3 +1,6 @@
+import { usePage } from '@inertiajs/react';
+import { formatCalendarDate } from '@/lib/date';
+import type { PageProps } from '@/types';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/Components/ui/Button';
 import { formatAmount } from '@/lib/money';
@@ -22,6 +25,7 @@ export function ReviewHeader({
     bulkPending = false, bulkError = null,
 }: Props) {
     const t = useTranslate();
+    const { locale } = usePage<PageProps>().props;
 
     return (
         <div className="rounded-lg border border-border bg-surface-raised p-5">
@@ -30,7 +34,7 @@ export function ReviewHeader({
                     <div className="flex flex-wrap items-center gap-3">
                         <h2 className="text-base font-bold text-primary">{vendor?.name ?? '—'}</h2>
                         <span className="text-sm text-secondary">#{invoice.invoice_number ?? '—'}</span>
-                        <span className="text-sm text-muted">{invoice.invoice_date ?? '—'}</span>
+                        <span className="text-sm text-muted">{invoice.invoice_date ? formatCalendarDate(invoice.invoice_date, locale) : '—'}</span>
                     </div>
 
                     {/* The variance badge is the loudest element on the screen. */}

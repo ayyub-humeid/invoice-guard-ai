@@ -1,3 +1,4 @@
+import { useUomLabel } from '@/lib/useUomLabel';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/Table';
 import { formatAmount } from '@/lib/money';
 import { useTranslate } from '@/lib/useTranslate';
@@ -5,6 +6,7 @@ import type { InvoiceLine } from '@/types';
 
 export function InvoiceLinesTable({ lines }: { lines: InvoiceLine[] }) {
     const t = useTranslate();
+    const uomLabel = useUomLabel();
 
     return (
         <div className="mb-6 rounded-lg border border-border bg-surface-raised">
@@ -20,8 +22,8 @@ export function InvoiceLinesTable({ lines }: { lines: InvoiceLine[] }) {
                             <TableHead>#</TableHead>
                             <TableHead>{t('items.name')}</TableHead>
                             <TableHead>{t('items.sku')}</TableHead>
-                            <TableHead className="text-end">{t('contracts.min_qty')}</TableHead>
-                            <TableHead className="text-end">{t('contracts.agreed_price')}</TableHead>
+                            <TableHead className="text-end">{t('invoices.quantity')}</TableHead>
+                            <TableHead className="text-end">{t('invoices.unit_price')}</TableHead>
                             <TableHead className="text-end">{t('invoices.total')}</TableHead>
                             <TableHead>{t('invoices.status')}</TableHead>
                         </TableRow>
@@ -34,13 +36,13 @@ export function InvoiceLinesTable({ lines }: { lines: InvoiceLine[] }) {
                                     {line.item?.name ?? line.raw_item_text ?? '—'}
                                 </TableCell>
                                 <TableCell className="text-secondary">{line.item?.sku ?? '—'}</TableCell>
-                                <TableCell className="text-end text-secondary">{line.quantity}</TableCell>
+                                <TableCell className="text-end text-secondary">{Number(line.quantity)} {uomLabel(line.uom)}</TableCell>
                                 <TableCell className="text-end text-secondary">
                                     {formatAmount(line.billed_price)}
                                 </TableCell>
                                 <TableCell className="text-end font-medium">{formatAmount(line.line_total)}</TableCell>
                                 <TableCell>
-                                    <span className="text-xs text-secondary">{line.status}</span>
+                                    <span className="text-xs text-secondary">{t(`review.line_status_labels.${line.status}`)}</span>
                                 </TableCell>
                             </TableRow>
                         ))}

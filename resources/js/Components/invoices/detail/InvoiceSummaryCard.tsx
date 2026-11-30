@@ -1,3 +1,6 @@
+import { usePage } from '@inertiajs/react';
+import { formatCalendarDate } from '@/lib/date';
+import type { PageProps } from '@/types';
 import { Link, router } from '@inertiajs/react';
 import { AlertTriangle, FileText, RotateCcw } from 'lucide-react';
 import { reviewableStatuses } from '@/Components/invoices/status';
@@ -17,11 +20,12 @@ interface Props {
 /** Header facts of one invoice with its next action and duplicate warning. */
 export function InvoiceSummaryCard({ invoice, status, highlight }: Props) {
     const t = useTranslate();
+    const { locale } = usePage<PageProps>().props;
 
     const facts = [
         [t('invoices.vendor'), invoice.vendor?.name ?? '—'],
         [t('invoices.invoice_number'), invoice.invoice_number ?? '—'],
-        [t('invoices.invoice_date'), invoice.invoice_date ?? '—'],
+        [t('invoices.invoice_date'), invoice.invoice_date ? formatCalendarDate(invoice.invoice_date, locale) : '—'],
         [t('invoices.total'), invoice.total_amount > 0 ? money(invoice.total_amount, invoice.currency) : '—'],
     ];
 

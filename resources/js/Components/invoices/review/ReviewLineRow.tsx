@@ -1,3 +1,4 @@
+import { useUomLabel } from '@/lib/useUomLabel';
 import { Check, X } from 'lucide-react';
 import { ItemSearchDropdown } from '@/Components/invoices/review/ItemSearchDropdown';
 import { LineRowActions } from '@/Components/invoices/review/LineRowActions';
@@ -28,6 +29,7 @@ export function ReviewLineRow({
     rowRef, onToggle, onOpen, onApprove,
 }: Props) {
     const t = useTranslate();
+    const uomLabel = useUomLabel();
     const decided = isDecided(status);
     const unconfirmed = isUnconfirmed(line.status as LineStatus);
     const factor = line.evidence?.uom_factor;
@@ -63,10 +65,10 @@ export function ReviewLineRow({
             </td>
 
             <td className="whitespace-nowrap px-4 py-3 align-top">
-                <span className="text-primary">{line.quantity} {line.uom}</span>
+                <span className="text-primary">{Number(line.quantity)} {uomLabel(line.uom)}</span>
                 {factor && factor !== 1 && baseUom ? (
                     <span className="block text-xs text-muted">
-                        = {(line.quantity * factor).toFixed(0)} {baseUom}
+                        = {(line.quantity * factor).toFixed(0)} {uomLabel(baseUom)}
                     </span>
                 ) : null}
             </td>

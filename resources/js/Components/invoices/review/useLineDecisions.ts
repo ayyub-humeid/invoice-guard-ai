@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { router } from '@inertiajs/react';
 import { needsReason } from '@/Components/invoices/review/lineStatus';
+import { useTranslate } from '@/lib/useTranslate';
 import type { LineStatus, ReviewLine } from '@/types';
 
 type Payload = Record<string, string | boolean | null>;
@@ -15,6 +16,7 @@ type Payload = Record<string, string | boolean | null>;
  *    for that line, so nothing is silently accepted.
  */
 export function useLineDecisions(invoiceId: number) {
+    const t = useTranslate();
     const [reasons, setReasons] = useState<Record<number, string>>({});
     const [rejectConfirmed, setRejectConfirmed] = useState<Record<number, boolean>>({});
     const [optimistic, setOptimistic] = useState<Record<number, LineStatus>>({});
@@ -61,7 +63,7 @@ export function useLineDecisions(invoiceId: number) {
                 });
             },
             onError: (bag) => {
-                const message = Object.values(bag ?? {})[0] ?? 'Request failed.';
+                const message = Object.values(bag ?? {})[0] ?? t('request_failed');
                 rollback(line.id, previous, String(message));
             },
             onFinish: () => {
@@ -115,7 +117,7 @@ export function useLineDecisions(invoiceId: number) {
             router.post(`/invoices/${invoiceId}/approve-all-matched`, {}, {
                 preserveScroll: true,
                 onError: (bag) => {
-                    const message = Object.values(bag ?? {})[0] ?? 'Request failed.';
+                    const message = Object.values(bag ?? {})[0] ?? t('request_failed');
                     setBulkError(String(message));
                 },
                 onFinish: () => setBulkPending(false),

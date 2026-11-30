@@ -1,3 +1,6 @@
+import { usePage } from '@inertiajs/react';
+import { formatCalendarDate } from '@/lib/date';
+import type { PageProps } from '@/types';
 import { Link } from '@inertiajs/react';
 import { ArrowRight } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/Table';
@@ -6,6 +9,7 @@ import type { Invoice } from '@/types';
 
 export function BatchInvoicesTable({ invoices }: { invoices: Invoice[] }) {
     const t = useTranslate();
+    const { locale } = usePage<PageProps>().props;
 
     return (
         <div className="rounded-lg border border-border bg-surface-raised">
@@ -33,7 +37,7 @@ export function BatchInvoicesTable({ invoices }: { invoices: Invoice[] }) {
                                 <TableCell className="font-medium">{invoice.original_filename ?? '—'}</TableCell>
                                 <TableCell className="text-secondary">{invoice.vendor?.name ?? '—'}</TableCell>
                                 <TableCell className="text-secondary">{invoice.invoice_number ?? '—'}</TableCell>
-                                <TableCell className="text-secondary">{invoice.invoice_date ?? '—'}</TableCell>
+                                <TableCell className="text-secondary">{invoice.invoice_date ? formatCalendarDate(invoice.invoice_date, locale) : '—'}</TableCell>
                                 <TableCell>
                                     <span className="text-xs text-secondary">
                                         {t(`invoices.status_labels.${invoice.status}`)}
