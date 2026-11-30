@@ -10,6 +10,7 @@ use App\Http\Controllers\InvoiceReceivingController;
 use App\Http\Controllers\InvoiceReviewController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\VendorController;
+use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -18,8 +19,9 @@ Route::get('/', function () {
 });
 
 Route::get('/language/{locale}', function ($locale) {
-    if (in_array($locale, ['en', 'ar'])) {
+    if (in_array($locale, SetLocale::SUPPORTED, true)) {
         session()->put('locale', $locale);
+        cookie()->queue(cookie()->forever('locale', $locale));
     }
     return back();
 });

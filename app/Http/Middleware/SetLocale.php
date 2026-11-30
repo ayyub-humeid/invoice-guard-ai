@@ -5,14 +5,18 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
-use Illuminate\Support\Facades\Session;
 
 class SetLocale
 {
+    public const SUPPORTED = ['en', 'ar'];
+
     public function handle(Request $request, Closure $next)
     {
-        if (Session::has('locale')) {
-            App::setLocale(Session::get('locale'));
+        // The cookie outlives the session, which logout destroys.
+        $locale = $request->session()->get('locale') ?? $request->cookie('locale');
+
+        if (in_array($locale, self::SUPPORTED, true)) {
+            App::setLocale($locale);
         }
 
         return $next($request);
