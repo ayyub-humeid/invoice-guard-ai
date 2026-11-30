@@ -26,4 +26,10 @@ enum UserRole: string
     {
         return in_array($this, [self::Admin, self::Procurement], true);
     }
+
+    /** Can remove an invoice that has not posted to stock. Admin or Finance only. */
+    public function canDeleteInvoices(): bool
+    {
+        return in_array($this, [self::Admin, self::Finance], true);
+    }
 }

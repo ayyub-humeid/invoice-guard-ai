@@ -11,6 +11,8 @@ use App\Services\BatchService;
 use App\Services\InvoiceService;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -40,6 +42,7 @@ class InvoiceController extends Controller
             'batches'       => $batches->sidebar($request->query('batch_search'), $selected?->id),
             'selectedBatch' => $selected ? [...$selected->toArray(), 'metrics' => $selected->metrics()] : null,
             'filters'       => $request->only('search', 'batch', 'view', 'batch_search'),
+            'canDelete'     => Gate::allows('delete-invoices'),
         ]);
     }
 
@@ -66,8 +69,28 @@ class InvoiceController extends Controller
         $invoice->load(['vendor', 'lines.item', 'events' => fn($q) => $q->orderByDesc('created_at')]);
 
         return Inertia::render('Invoices/Show', [
-            'invoice' => $invoice,
+            'invoice'   => $invoice,
+            'canDelete' => Gate::allows('delete-invoices'),
         ]);
+    }
+
+    /**
+     * Delete an invoice. Admin and Finance only; blocked after goods received.
+     */
+    public function destroy(Request $request, Invoice $invoice): RedirectResponse
+    {
+        Gate::authorize('delete-invoices');
+
+        try {
+            $this->invoiceService->delete($invoice, $request->user());
+        } catch (DomainException $e) {
+            return redirect()->back()->withErrors(['invoice' => $e->getMessage()]);
+        }
+
+        // From the detail page, we have nowhere to go back to — send to the list.
+        return $request->headers->get('referer') && str_contains($request->headers->get('referer'), "/invoices/{$invoice->id}")
+            ? redirect()->route('invoices.index')->with('success', __('app.invoices.deleted'))
+            : redirect()->back()->with('success', __('app.invoices.deleted'));
     }
 
     public function retry(Invoice $invoice): RedirectResponse

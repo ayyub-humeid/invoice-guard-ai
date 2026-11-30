@@ -7,12 +7,15 @@ use App\Enums\LineStatus;
 use App\Helpers\FileHelper;
 use App\Jobs\ProcessInvoiceJob;
 use App\Models\Invoice;
+use App\Models\User;
+use DomainException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 class InvoiceService
 {
@@ -171,5 +174,45 @@ class InvoiceService
         );
 
         ProcessInvoiceJob::dispatch($invoice);
+    }
+
+    /**
+     * Delete an invoice and its file.
+     *
+     * Blocked after any goods have been received: the stock ledger is append-only
+     * (CLAUDE.md rule 1), so an invoice that produced stock_movements must stay.
+     * Reject the lines instead.
+     *
+     * The invoice rows (events, lines) cascade with the parent; the file on disk
+     * is removed inside the same transaction. A forensic record of who deleted
+     * what is written to the invoices log channel before the DB rows vanish.
+     *
+     * @throws DomainException when goods have been received against this invoice
+     */
+    public function delete(Invoice $invoice, User $actor): void
+    {
+        if ($invoice->goodsReceived()->exists()) {
+            throw new DomainException(__('app.errors.invoice_posted_to_stock'));
+        }
+
+        DB::transaction(function () use ($invoice, $actor): void {
+            Log::channel('invoices')->info('invoice.deleted', [
+                'invoice_id'        => $invoice->id,
+                'actor_id'          => $actor->id,
+                'original_filename' => $invoice->original_filename,
+                'vendor_id'         => $invoice->vendor_id,
+                'total_amount'      => $invoice->total_amount,
+                'status'            => $invoice->status->value,
+            ]);
+
+            $filePath = $invoice->file_path;
+
+            // cascades invoice_lines, invoice_events via FK
+            $invoice->delete();
+
+            if ($filePath && Storage::exists($filePath)) {
+                Storage::delete($filePath);
+            }
+        });
     }
 }

@@ -13,5 +13,6 @@ class AuthServiceProvider extends ServiceProvider
         Gate::define('approve-lines', fn(User $user) => $user->role?->canApprove() ?? false);
         Gate::define('receive-goods', fn(User $user) => $user->role?->canReceive() ?? false);
         Gate::define('confirm-match', fn(User $user) => $user->role?->canConfirmMatch() ?? false);
+        Gate::define('delete-invoices', fn(User $user) => $user->role?->canDeleteInvoices() ?? false);
     }
 }
