@@ -66,7 +66,7 @@ enum InvoiceStatus: string
             self::Uploaded         => [self::Queued, self::DuplicateSuspect],
             self::Queued           => [self::Extracting],
             self::Extracting       => [self::Extracted, self::ExtractionFailed],
-            self::Extracted        => [self::Matching],
+            self::Extracted        => [self::Matching, self::DuplicateSuspect],
             self::ExtractionFailed => [self::Queued],
             self::DuplicateSuspect => [self::Queued, self::Rejected],
             default                => [],

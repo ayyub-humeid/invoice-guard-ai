@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Helpers\TextHelper;
 use App\Enums\LineStatus;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
@@ -58,7 +59,7 @@ class ItemMatchingService
         }
 
         $raw  = $invoice->raw_ai_response ?? [];
-        $tax  = trim((string) ($raw['vendor_tax_number'] ?? ''));
+        $tax  = TextHelper::identifier((string) ($raw['vendor_tax_number'] ?? '')) ?? '';
         $name = trim((string) ($raw['vendor_name'] ?? ''));
 
         $vendor = match (true) {

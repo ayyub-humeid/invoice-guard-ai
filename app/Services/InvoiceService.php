@@ -177,6 +177,47 @@ class InvoiceService
     }
 
     /**
+     * Flag a rescan of an invoice we already have.
+     *
+     * Upload only catches byte-identical files (same hash). A rescan or a photo of
+     * the same paper invoice has different bytes, so after extraction we compare
+     * vendor + invoice number against earlier invoices. Only the later invoice is
+     * flagged, so two copies processed together never flag each other.
+     *
+     * @return bool true when the invoice was marked duplicate_suspect
+     */
+    public function flagDuplicateByNumber(Invoice $invoice): bool
+    {
+        if ($invoice->vendor_id === null
+            || $invoice->invoice_number === null
+            || $invoice->status !== InvoiceStatus::Extracted) {
+            return false;
+        }
+
+        $original = Invoice::query()
+            ->where('vendor_id', $invoice->vendor_id)
+            ->where('invoice_number', $invoice->invoice_number)
+            ->where('id', '<', $invoice->id)
+            ->orderBy('id')
+            ->first(['id']);
+
+        if ($original === null) {
+            return false;
+        }
+
+        DB::transaction(function () use ($invoice, $original): void {
+            $invoice->update(['duplicate_of' => $original->id]);
+            $invoice->transitionTo(
+                InvoiceStatus::DuplicateSuspect,
+                metadata: ['duplicate_of' => $original->id, 'matched_by' => 'vendor_and_invoice_number'],
+                eventType: 'duplicate_detected',
+            );
+        });
+
+        return true;
+    }
+
+    /**
      * Delete an invoice and its file.
      *
      * Blocked after any goods have been received: the stock ledger is append-only

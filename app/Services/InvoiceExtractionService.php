@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Helpers\TextHelper;
 use App\AI\Agents\InvoiceExtractionAgent;
 use App\Enums\LineStatus;
 use App\Models\Invoice;
@@ -84,7 +85,7 @@ class InvoiceExtractionService
         $invoice->update([
             'raw_ai_response' => $extracted,
             // Update header fields AI extracted from the invoice image
-            'invoice_number'  => $extracted['invoice_number'] ?? $invoice->invoice_number,
+            'invoice_number'  => TextHelper::identifier($extracted['invoice_number'] ?? null) ?? $invoice->invoice_number,
             'invoice_date'    => $this->parseDate($extracted['invoice_date'] ?? null),
             'currency'        => $extracted['currency'] ?? 'ILS',
         ]);

@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Enums\InvoiceStatus;
 use App\Enums\LineStatus;
 use App\Models\Invoice;
+use App\Services\InvoiceService;
 use App\Services\ItemMatchingService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -40,7 +41,7 @@ class ItemMatchingJob implements ShouldQueue
         $this->onQueue('invoices');
     }
 
-    public function handle(ItemMatchingService $matcher): void
+    public function handle(ItemMatchingService $matcher, InvoiceService $invoices): void
     {
         $invoice = $this->invoice->fresh();
 
@@ -62,6 +63,13 @@ class ItemMatchingJob implements ShouldQueue
         // 1. Vendor resolution — needed for Step 1 (per-vendor alias) lookups.
         $matcher->resolveVendor($invoice);
         $invoice->refresh();
+
+        // A rescan of an invoice we already have stops here for a human to decide.
+        if ($invoices->flagDuplicateByNumber($invoice)) {
+            Log::channel('invoices')->info("ItemMatchingJob: Invoice #{$invoice->id} is a duplicate of #{$invoice->duplicate_of}, matching skipped.");
+
+            return;
+        }
 
         // 2. extracted -> matching (the last manual transition on this invoice).
         if ($invoice->status === InvoiceStatus::Extracted) {
