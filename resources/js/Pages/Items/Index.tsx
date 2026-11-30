@@ -23,7 +23,7 @@ interface Props extends PageProps {
 }
 
 const UOM_KEYS = [
-    'piece', 'carton', 'box', 'bag', 'kg', 'gram', 'liter', 'ml', 'bottle', 'unit'
+    'piece', 'carton', 'box', 'bag', 'sack', 'kg', 'gram', 'liter', 'ml', 'bottle', 'unit'
 ];
 
 type ConversionEntry = { key: string; value: string };

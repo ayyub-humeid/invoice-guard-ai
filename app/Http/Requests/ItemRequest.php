@@ -24,7 +24,7 @@ class ItemRequest extends FormRequest
             ],
             'base_uom'          => [
                 'required',
-                Rule::in(['piece', 'carton', 'box', 'bag', 'kg', 'gram', 'liter', 'ml', 'bottle', 'unit']),
+                Rule::in(['piece', 'carton', 'box', 'bag', 'sack', 'kg', 'gram', 'liter', 'ml', 'bottle', 'unit']),
             ],
             'uom_conversions'   => ['nullable', 'array'],
             'uom_conversions.*' => ['numeric', 'min:0.001'],

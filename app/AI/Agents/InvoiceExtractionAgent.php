@@ -68,7 +68,9 @@ Map symbols/text to ISO 4217 codes:
 If multiple currencies appear, use the dominant one for the invoice header.
 
 ## Unit of Measure Normalization
-Map vendor-specific units to exactly one of: piece, carton, box, bag, kg, gram, liter, ml, bottle, unit
+Map vendor-specific units to exactly one of: piece, carton, box, bag, sack, kg, gram, liter, ml, bottle, unit
+- Arabic: قطعة/حبة = piece, كرتونة/كرتون = carton, صندوق = box, كيس = bag, شوال = sack, كغم/كيلو = kg, غرام = gram, لتر = liter, زجاجة/قنينة = bottle
+- Report the unit of the QUANTITY column. Never convert: quantity and unit_price stay exactly as printed (60 cartons stays 60 carton, not 720 bottle)
 - Hebrew abbreviations for kg, gram, piece/unit, carton, bottle, liter, ml
 - Arabic abbreviations for kg, gram, piece, carton, bottle, liter, ml
 - If the unit is unrecognizable or missing, use 'unit' as the fallback
@@ -119,7 +121,7 @@ SYSTEM;
                 ->description('Quantity billed. May be decimal (e.g., 1.5, 0.75, 12)'),
             'unit_of_measure' => $schema->string()
                 ->required()
-                ->description('Unit: exactly one of piece, carton, box, bag, kg, gram, liter, ml, bottle, unit'),
+                ->description('Unit of the quantity as printed: exactly one of piece, carton, box, bag, sack, kg, gram, liter, ml, bottle, unit'),
             'unit_price' => $schema->number()
                 ->required()
                 ->description('Price per unit in integer MINOR units (e.g., 500 = 5.00 ILS or 5.00 USD)'),
