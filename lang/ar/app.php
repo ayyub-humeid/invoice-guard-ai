@@ -300,6 +300,7 @@ return [
             'vendor_resolved' => 'تم تحديد المورد',
             'batch_moved' => 'تم نقلها بين الدفعات',
             'goods_received_posted' => 'تم تسجيل استلام البضاعة',
+            'price_validated' => 'تم التحقق من السعر مقابل العقد',
             'status_transition' => 'تغيّرت الحالة',
             'line_pending' => 'البند قيد الانتظار',
             'line_matched' => 'تمت مطابقة البند',
@@ -334,7 +335,7 @@ return [
             'partially_approved' => 'موافقة جزئية',
             'on_hold' => 'قيد الانتظار',
             'rejected' => 'مرفوض',
-            'posted' => 'تم الترحيل',
+            'posted' => 'اكتملت المراجعة',
         ],
         // ── أسباب عدم مطابقة البند (التحقق من الأسعار - الجلسة 9) ──
         'line_reasons' => [

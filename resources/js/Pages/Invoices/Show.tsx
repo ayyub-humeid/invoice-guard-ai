@@ -28,7 +28,7 @@ export default function InvoicesShow({ invoice, canDelete }: Props) {
                 {canDelete && <DeleteInvoiceButton invoice={invoice} />}
             </div>
             <InvoiceSummaryCard invoice={invoice} status={status} highlight={changed} />
-            <PipelineSteps status={status} />
+            <PipelineSteps status={status} extracted={(invoice.lines?.length ?? 0) > 0} />
             <InvoiceLinesTable lines={invoice.lines ?? []} />
             <EventTimeline events={invoice.events ?? []} />
         </AppLayout>

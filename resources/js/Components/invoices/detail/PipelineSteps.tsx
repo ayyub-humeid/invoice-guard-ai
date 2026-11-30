@@ -13,9 +13,13 @@ const stepOf: Record<InvoiceStatus, number> = {
 };
 
 /** Upload → Extract → Match → Review progress. */
-export function PipelineSteps({ status }: { status: InvoiceStatus }) {
+export function PipelineSteps({ status, extracted = false }: { status: InvoiceStatus; extracted?: boolean }) {
     const t = useTranslate();
-    const current = stepOf[status] ?? 0;
+    // A finished review completes every step. A duplicate found by invoice number was already extracted.
+    const finished = status === 'posted' || status === 'rejected';
+    const current = finished
+        ? steps.length
+        : status === 'duplicate_suspect' && extracted ? 2 : stepOf[status] ?? 0;
 
     return (
         <div className="mb-6 rounded-lg border border-border bg-surface-raised p-6">

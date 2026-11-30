@@ -17,7 +17,11 @@ export function EventTimeline({ events }: { events: InvoiceEvent[] }) {
                 <h3 className="text-sm font-bold text-primary">{t('invoices.timeline')}</h3>
             </div>
             <div className="space-y-4 p-6">
-                {events.map((event) => (
+                {events.map((event) => {
+                    // Line events carry line statuses (pending, approved...), not invoice statuses.
+                    const labels = event.metadata?.line_id ? 'review.line_status_labels' : 'invoices.status_labels';
+
+                    return (
                     <div key={event.id} className="flex items-start gap-3">
                         <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-surface">
                             <Clock className="h-3.5 w-3.5 text-muted" />
@@ -27,11 +31,11 @@ export function EventTimeline({ events }: { events: InvoiceEvent[] }) {
                                 <span className="text-sm font-medium text-primary">
                                     {t(`invoices.events.${event.event_type}`)}
                                 </span>
-                                {event.from_status && event.to_status && (
+                                {event.from_status && event.to_status && event.from_status !== event.to_status && (
                                     <span className="text-xs text-secondary">
-                                        {t(`invoices.status_labels.${event.from_status}`)}
+                                        {t(`${labels}.${event.from_status}`)}
                                         {' → '}
-                                        {t(`invoices.status_labels.${event.to_status}`)}
+                                        {t(`${labels}.${event.to_status}`)}
                                     </span>
                                 )}
                             </div>
@@ -40,7 +44,8 @@ export function EventTimeline({ events }: { events: InvoiceEvent[] }) {
                             </p>
                         </div>
                     </div>
-                ))}
+                    );
+                })}
             </div>
         </div>
     );

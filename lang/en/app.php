@@ -302,6 +302,7 @@ return [
             'vendor_resolved' => 'Vendor resolved',
             'batch_moved' => 'Moved between batches',
             'goods_received_posted' => 'Goods received posted',
+            'price_validated' => 'Price checked against the contract',
             'status_transition' => 'Status changed',
             'line_pending' => 'Line pending',
             'line_matched' => 'Line matched',
@@ -336,7 +337,7 @@ return [
             'partially_approved' => 'Partially Approved',
             'on_hold' => 'On Hold',
             'rejected' => 'Rejected',
-            'posted' => 'Posted',
+            'posted' => 'Review complete',
         ],
         // ── Line mismatch reasons (Session 9 price validation) ──
         'line_reasons' => [

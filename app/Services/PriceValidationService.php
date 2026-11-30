@@ -118,6 +118,9 @@ class PriceValidationService
             } else {
                 $variance = $billed - $contractPrice;
                 $status   = $variance === 0 ? LineStatus::Matched : LineStatus::PriceMismatch;
+                $changed  = $line->status !== $status
+                    || $line->resolved_price !== $contractPrice
+                    || $line->variance_amount !== $variance;
 
                 $line->transitionTo(
                     $status,
@@ -133,6 +136,9 @@ class PriceValidationService
                         'expected_price'  => $contractPrice,
                         'variance_amount' => $variance,
                     ],
+                    // A matching price keeps the line "matched": record it as its own step, not a second "line matched".
+                    // A re-run that changes nothing still writes nothing.
+                    eventType: $status === LineStatus::Matched && $changed ? 'price_validated' : null,
                 );
             }
 
