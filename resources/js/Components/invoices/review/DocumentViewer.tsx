@@ -45,7 +45,7 @@ export function DocumentViewer({
     return (
         <div className="overflow-hidden rounded-lg border border-border bg-surface-raised">
             <div className="flex items-center justify-between border-b border-border bg-surface px-3 py-2">
-                <span className="text-xs font-medium text-muted">{name}</span>
+                <span dir="ltr" className="truncate text-xs font-medium text-muted">{name}</span>
                 {!pdf && (
                     <div className="flex items-center gap-1">
                         <button onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))} className={buttonClass}>
@@ -64,9 +64,8 @@ export function DocumentViewer({
                 )}
             </div>
             <div
-                className="relative select-none overflow-hidden bg-surface"
+                className="relative h-[22rem] select-none overflow-hidden bg-surface 2xl:h-[calc(100vh-14rem)]"
                 style={{
-                    height: 'calc(100vh - 14rem)',
                     cursor: pdf ? 'default' : dragging ? 'grabbing' : 'grab',
                 }}
                 onMouseDown={pdf ? undefined : startDrag}
@@ -88,10 +87,10 @@ export function DocumentViewer({
                     <img
                         src={url}
                         alt={name ?? t('invoices.invoice')}
-                        className="max-w-none transition-transform duration-100"
+                        className="w-full max-w-none transition-transform duration-100"
                         style={{
                             transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
-                            transformOrigin: 'top start',
+                            transformOrigin: 'top center',
                         }}
                         draggable={false}
                         onError={() => setFailed(true)}

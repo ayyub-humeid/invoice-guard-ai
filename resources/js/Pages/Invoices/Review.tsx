@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Head, usePage } from "@inertiajs/react";
+import { Head } from "@inertiajs/react";
 import AppLayout from "@/Layouts/AppLayout";
 import { BackLink } from "@/Components/BackLink";
 import { DecisionForm } from "@/Components/invoices/review/DecisionForm";
@@ -49,7 +49,6 @@ export default function InvoiceReview({
     const t = useTranslate();
     const currency = invoice.currency === "ILS" ? "₪" : invoice.currency;
     const decisions = useLineDecisions(invoice.id);
-    const { flash } = usePage<PageProps>().props;
 
     const [focused, setFocused] = useState(0);
     const [expanded, setExpanded] = useState<number | null>(null);
@@ -96,23 +95,11 @@ export default function InvoiceReview({
                 label={t("review.back_to_invoice")}
             />
 
-            {flash?.success && (
-                <div
-                    role="status"
-                    className="mb-3 rounded border border-success/40 bg-success-bg px-4 py-2 text-sm text-success"
-                >
-                    {flash.success}
-                </div>
-            )}
-
             {showHints && <KeyboardHints onClose={() => setShowHints(false)} />}
 
-            {/* Split view: the original document beside the review panel */}
-            <div
-                className="flex items-start gap-6"
-                style={{ minHeight: "calc(100vh - 10rem)" }}
-            >
-                <div className="sticky top-20 w-[40%] shrink-0">
+            {/* The original document beside the review panel on wide screens, above it otherwise. */}
+            <div className="grid items-start gap-6 2xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+                <div className="min-w-0 2xl:sticky 2xl:top-24">
                     <DocumentViewer
                         invoiceId={invoice.id}
                         path={invoice.file_path}
@@ -120,7 +107,7 @@ export default function InvoiceReview({
                     />
                 </div>
 
-                <div className="min-w-0 flex-1 space-y-4">
+                <div className="min-w-0 space-y-4">
                     <ReviewHeader
                         invoice={invoice}
                         vendor={vendor}

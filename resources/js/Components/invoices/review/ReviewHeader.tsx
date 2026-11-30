@@ -33,7 +33,7 @@ export function ReviewHeader({
                 <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-3">
                         <h2 className="text-base font-bold text-primary">{vendor?.name ?? '—'}</h2>
-                        <span className="text-sm text-secondary">#{invoice.invoice_number ?? '—'}</span>
+                        <span dir="ltr" className="text-sm text-secondary">#{invoice.invoice_number ?? '—'}</span>
                         <span className="text-sm text-muted">{invoice.invoice_date ? formatCalendarDate(invoice.invoice_date, locale) : '—'}</span>
                     </div>
 

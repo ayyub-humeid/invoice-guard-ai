@@ -78,7 +78,7 @@ export default function AppLayout({ children, title }: AppLayoutProps) {
             </aside>
 
             {/* ── Main content ── */}
-            <main className="flex-1 ms-56 flex flex-col min-h-screen">
+            <main className="flex min-h-screen min-w-0 flex-1 flex-col ms-56">
                 {/* Top Navbar */}
                 <header className="border-b border-border bg-surface-raised px-6 py-4 flex items-center justify-between sticky top-0 z-30">
                     <div>

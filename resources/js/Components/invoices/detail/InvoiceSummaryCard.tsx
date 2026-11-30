@@ -39,7 +39,7 @@ export function InvoiceSummaryCard({ invoice, status, highlight }: Props) {
                     <div className="flex items-center gap-3">
                         <h2 className="text-lg font-bold text-primary">
                             <FileText className="me-2 inline h-5 w-5 text-muted" />
-                            {invoice.original_filename ?? t('invoices.filename')}
+                            <bdi dir="ltr">{invoice.original_filename ?? t('invoices.filename')}</bdi>
                         </h2>
                         <StatusBadge status={status} />
                     </div>
