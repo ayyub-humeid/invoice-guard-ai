@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
 class SaveContractRequest extends FormRequest
@@ -44,6 +45,31 @@ class SaveContractRequest extends FormRequest
         }
 
         return $rules;
+    }
+
+    /**
+     * Each line's tiers must have distinct `min_qty` values.
+     *
+     * We check this ourselves (not with `distinct`) because that rule validates
+     * the field across the whole payload, not within each line. A duplicate
+     * also hits the (contract_line_id, min_qty) unique index at the DB layer,
+     * but a translated validation error is friendlier.
+     */
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator) {
+            foreach ((array) $this->input('lines', []) as $lineIndex => $line) {
+                $quantities = array_map('intval', array_column($line['tiers'] ?? [], 'min_qty'));
+                $duplicates = array_unique(array_diff_assoc($quantities, array_unique($quantities)));
+
+                foreach ($duplicates as $qty) {
+                    $validator->errors()->add(
+                        "lines.{$lineIndex}.tiers",
+                        __('app.errors.duplicate_tier', ['line' => $lineIndex + 1, 'qty' => $qty]),
+                    );
+                }
+            }
+        });
     }
 
     /** @return array<string, string> Translated field names for validation messages. */
