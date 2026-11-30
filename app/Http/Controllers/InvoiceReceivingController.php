@@ -32,7 +32,7 @@ class InvoiceReceivingController extends Controller
 
             $this->inventory->invalidate();
 
-            return redirect()->back()->with('success', __('invoices.receiving.posted'));
+            return redirect()->back()->with('success', __('app.invoices.receiving.posted'));
         } catch (DomainException $e) {
             return redirect()->back()->withErrors(['receiving' => $e->getMessage()]);
         }

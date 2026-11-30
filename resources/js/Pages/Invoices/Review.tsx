@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Head } from "@inertiajs/react";
+import { Head, usePage } from "@inertiajs/react";
 import AppLayout from "@/Layouts/AppLayout";
 import { BackLink } from "@/Components/BackLink";
 import { DecisionForm } from "@/Components/invoices/review/DecisionForm";
@@ -49,6 +49,7 @@ export default function InvoiceReview({
     const t = useTranslate();
     const currency = invoice.currency === "ILS" ? "₪" : invoice.currency;
     const decisions = useLineDecisions(invoice.id);
+    const { flash } = usePage<PageProps>().props;
 
     const [focused, setFocused] = useState(0);
     const [expanded, setExpanded] = useState<number | null>(null);
@@ -95,6 +96,15 @@ export default function InvoiceReview({
                 label={t("review.back_to_invoice")}
             />
 
+            {flash?.success && (
+                <div
+                    role="status"
+                    className="mb-3 rounded border border-success/40 bg-success-bg px-4 py-2 text-sm text-success"
+                >
+                    {flash.success}
+                </div>
+            )}
+
             {showHints && <KeyboardHints onClose={() => setShowHints(false)} />}
 
             {/* Split view: the original document beside the review panel */}
@@ -119,6 +129,8 @@ export default function InvoiceReview({
                         allPricesMatch={allPricesMatch}
                         canApprove={canApprove}
                         onApproveAll={decisions.approveAllMatched}
+                        bulkPending={decisions.bulkPending}
+                        bulkError={decisions.bulkError}
                     />
 
                     <div className="rounded-lg border border-border bg-surface-raised">

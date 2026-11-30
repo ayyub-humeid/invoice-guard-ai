@@ -12,11 +12,14 @@ interface Props {
     allPricesMatch: boolean;
     canApprove: boolean;
     onApproveAll: () => void;
+    bulkPending?: boolean;
+    bulkError?: string | null;
 }
 
 /** Invoice identity and the verdict: how much is over contract, or that all prices match. */
 export function ReviewHeader({
     invoice, vendor, currency, totalOvercharge, allPricesMatch, canApprove, onApproveAll,
+    bulkPending = false, bulkError = null,
 }: Props) {
     const t = useTranslate();
 
@@ -47,12 +50,20 @@ export function ReviewHeader({
                 </div>
 
                 {canApprove && (
-                    <Button onClick={onApproveAll} className="shrink-0">
+                    <Button onClick={onApproveAll} className="shrink-0" disabled={bulkPending}>
                         <CheckCircle2 className="h-4 w-4" />
                         {t('review.approve_all_matched')}
                     </Button>
                 )}
             </div>
+            {bulkError && (
+                <div
+                    role="alert"
+                    className="mt-3 rounded border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                >
+                    {bulkError}
+                </div>
+            )}
         </div>
     );
 }

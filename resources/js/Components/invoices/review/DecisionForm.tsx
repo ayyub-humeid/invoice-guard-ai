@@ -11,6 +11,8 @@ export function DecisionForm({ line, decisions }: { line: ReviewLine; decisions:
     const t = useTranslate();
     const hasReason = decisions.hasReason(line);
     const confirmed = decisions.isRejectConfirmed(line);
+    const pending = decisions.isPending(line);
+    const error = decisions.errorFor(line);
 
     return (
         <div className="space-y-2">
@@ -19,13 +21,14 @@ export function DecisionForm({ line, decisions }: { line: ReviewLine; decisions:
                 onChange={(e) => decisions.setReason(line, e.target.value)}
                 placeholder={t('review.reason_placeholder')}
                 className="text-sm"
+                disabled={pending}
             />
             <div className="flex flex-wrap items-center gap-2">
                 <Button
                     size="sm"
                     className="h-8 bg-success text-xs text-white hover:bg-success/90"
                     onClick={() => decisions.approve(line)}
-                    disabled={needsReason(line.status as LineStatus) && !hasReason}
+                    disabled={pending || (needsReason(line.status as LineStatus) && !hasReason)}
                 >
                     <Check className="h-3 w-3" />
                     {t('review.approve')}
@@ -35,7 +38,7 @@ export function DecisionForm({ line, decisions }: { line: ReviewLine; decisions:
                     variant="outline"
                     className="h-8 text-xs"
                     onClick={() => decisions.hold(line)}
-                    disabled={!hasReason}
+                    disabled={pending || !hasReason}
                 >
                     <Pause className="h-3 w-3" />
                     {t('review.hold')}
@@ -46,6 +49,7 @@ export function DecisionForm({ line, decisions }: { line: ReviewLine; decisions:
                             type="checkbox"
                             checked={confirmed}
                             onChange={(e) => decisions.setRejectConfirmed(line, e.target.checked)}
+                            disabled={pending}
                             className="rounded border-border"
                         />
                         {t('review.confirm_reject')}
@@ -55,13 +59,21 @@ export function DecisionForm({ line, decisions }: { line: ReviewLine; decisions:
                         variant="destructive"
                         className="h-8 text-xs"
                         onClick={() => decisions.reject(line)}
-                        disabled={!hasReason || !confirmed}
+                        disabled={pending || !hasReason || !confirmed}
                     >
                         <X className="h-3 w-3" />
                         {t('review.reject')}
                     </Button>
                 </div>
             </div>
+            {error && (
+                <div
+                    role="alert"
+                    className="rounded border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+                >
+                    {error}
+                </div>
+            )}
         </div>
     );
 }

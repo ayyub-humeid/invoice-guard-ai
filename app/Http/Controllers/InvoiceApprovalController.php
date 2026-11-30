@@ -42,11 +42,15 @@ class InvoiceApprovalController extends Controller
 
         $approved = $this->approval->approveAllMatched($invoice, $request->user());
 
+        if ($approved === 0) {
+            return redirect()->back()->withErrors([
+                'approval' => __('app.invoices.approval.no_matched_lines'),
+            ]);
+        }
+
         return redirect()->back()->with(
             'success',
-            $approved === 0
-                ? __('invoices.approval.no_matched_lines')
-                : __('invoices.approval.bulk_approved', ['count' => $approved]),
+            __('app.invoices.approval.bulk_approved', ['count' => $approved]),
         );
     }
 
@@ -55,7 +59,7 @@ class InvoiceApprovalController extends Controller
         try {
             $action();
 
-            return redirect()->back()->with('success', __('invoices.approval.success'));
+            return redirect()->back()->with('success', __('app.invoices.approval.success'));
         } catch (DomainException $e) {
             return redirect()->back()->withErrors(['approval' => $e->getMessage()]);
         }
