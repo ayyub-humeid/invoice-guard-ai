@@ -44,6 +44,12 @@ class PriceValidationJob implements ShouldQueue
     {
         $invoice = $this->invoice->fresh();
 
+        if ($invoice === null) {
+            Log::channel('invoices')->info("PriceValidationJob: Invoice #{$this->invoice->id} was deleted before the job ran, skipping.");
+
+            return;
+        }
+
         // Observer may have already set the invoice to matched/needs_review.
         if (! in_array($invoice->status, [InvoiceStatus::Matched, InvoiceStatus::NeedsReview], true)) {
             Log::channel('invoices')->info(

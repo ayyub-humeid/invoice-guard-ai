@@ -44,6 +44,12 @@ class ItemMatchingJob implements ShouldQueue
     {
         $invoice = $this->invoice->fresh();
 
+        if ($invoice === null) {
+            Log::channel('invoices')->info("ItemMatchingJob: Invoice #{$this->invoice->id} was deleted before the job ran, skipping.");
+
+            return;
+        }
+
         if (! in_array($invoice->status, [InvoiceStatus::Extracted, InvoiceStatus::Matching], true)) {
             Log::channel('invoices')->info("ItemMatchingJob: Invoice #{$invoice->id} at {$invoice->status->value}, skipping.", [
                 'invoice_id' => $invoice->id,

@@ -53,6 +53,13 @@ class ProcessInvoiceJob implements ShouldQueue
     {
         $invoice = $this->invoice->fresh();
 
+        // The invoice may have been deleted between dispatch and handling.
+        if ($invoice === null) {
+            Log::channel('invoices')->info("ProcessInvoiceJob: Invoice #{$this->invoice->id} was deleted before the job ran, skipping.");
+
+            return;
+        }
+
         // Safety guard: skip if already past initial states (e.g. retry after partial run)
         if (! in_array($invoice->status, [InvoiceStatus::Uploaded, InvoiceStatus::Queued, InvoiceStatus::Extracting])) {
             Log::channel('invoices')->info("ProcessInvoiceJob: Invoice #{$invoice->id} already at {$invoice->status->value}, skipping.", [
@@ -131,6 +138,10 @@ class ProcessInvoiceJob implements ShouldQueue
 
         $fresh = $invoice->fresh();
 
+        if ($fresh === null) {
+            return;
+        }
+
         if (in_array($fresh->status, [InvoiceStatus::Queued, InvoiceStatus::Extracting])) {
             try {
                 $fresh->transitionTo(
@@ -163,6 +174,10 @@ class ProcessInvoiceJob implements ShouldQueue
         ]);
 
         $invoice = $this->invoice->fresh();
+
+        if ($invoice === null) {
+            return; // deleted; nothing to transition
+        }
 
         if (in_array($invoice->status, [InvoiceStatus::Queued, InvoiceStatus::Extracting])) {
             try {
