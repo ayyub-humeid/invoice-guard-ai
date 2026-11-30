@@ -1,22 +1,27 @@
 import { useEffect } from 'react';
 import { useForm } from '@inertiajs/react';
 import { Button } from '@/Components/ui/Button';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/Components/ui/Dialog';
 import { Input } from '@/Components/ui/Input';
 import { Label } from '@/Components/ui/Label';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/Components/ui/Dialog';
+import { Select } from '@/Components/ui/Select';
 import { useTranslate } from '@/lib/useTranslate';
-import type { Batch } from '@/types';
+import type { Batch, Vendor } from '@/types';
 
 interface Props {
     open: boolean;
     /** The batch being edited, or null to create one. */
     batch: Batch | null;
+    /** Pass to offer a vendor choice; leave out to keep the batch's vendor untouched. */
+    vendors?: Vendor[];
+    /** Where to land after creating. */
+    returnTo?: 'invoices';
     onClose: () => void;
 }
 
-export function BatchDialog({ open, batch, onClose }: Props) {
+export function BatchFormDialog({ open, batch, vendors = [], returnTo, onClose }: Props) {
     const t = useTranslate();
-    const form = useForm({ name: '', description: '', notes: '', return_to: 'invoices' });
+    const form = useForm({ name: '', description: '', notes: '', vendor_id: '' });
 
     useEffect(() => {
         if (!open) return;
@@ -25,12 +30,20 @@ export function BatchDialog({ open, batch, onClose }: Props) {
             name: batch?.name ?? '',
             description: batch?.description ?? '',
             notes: batch?.notes ?? '',
-            return_to: 'invoices',
+            vendor_id: batch?.vendor_id ? String(batch.vendor_id) : '',
         });
     }, [open, batch?.id]);
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
+
+        // An empty vendor_id would clear the vendor, so it is sent only when the choice is shown.
+        form.transform(({ vendor_id, ...data }) => ({
+            ...data,
+            ...(vendors.length > 0 && { vendor_id }),
+            ...(returnTo && { return_to: returnTo }),
+        }));
+
         const options = { preserveScroll: true, onSuccess: onClose };
         if (batch) {
             form.put(`/batches/${batch.id}`, options);
@@ -72,6 +85,21 @@ export function BatchDialog({ open, batch, onClose }: Props) {
                             placeholder={t('batches.description_placeholder')}
                         />
                     </div>
+                    {vendors.length > 0 && (
+                        <div className="space-y-1.5">
+                            <Label htmlFor="batch-vendor">{t('batches.vendor')}</Label>
+                            <Select
+                                id="batch-vendor"
+                                value={form.data.vendor_id}
+                                onChange={(e) => form.setData('vendor_id', e.target.value)}
+                            >
+                                <option value="">{t('batches.vendor_all')}</option>
+                                {vendors.map((vendor) => (
+                                    <option key={vendor.id} value={vendor.id}>{vendor.name}</option>
+                                ))}
+                            </Select>
+                        </div>
+                    )}
                     <div className="space-y-1.5">
                         <Label htmlFor="batch-notes">{t('batches.notes')}</Label>
                         <textarea
