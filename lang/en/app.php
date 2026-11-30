@@ -9,7 +9,8 @@ return [
         'dashboard' => 'Dashboard',
         'invoices' => 'Invoices',
         'batches' => 'Batches',
-        'inventory' => 'Inventory'
+        'inventory' => 'Inventory',
+        'review_center' => 'Review Center',
     ],
 
     // ── Shared ──
@@ -475,5 +476,30 @@ return [
         'keyboard_hints' => 'Keyboard: A approve, H hold, R reject, J/K navigate, ? help',
     ],
 
-
+    // ── Review Center queue and history ──
+    'review_center' => [
+        'title' => 'Review Center',
+        'tabs' => [
+            'queue' => 'Waiting for review',
+            'history' => 'Decision history',
+        ],
+        'queue_empty' => 'Nothing is waiting for review.',
+        'history_empty' => 'No decisions yet.',
+        'received' => 'Uploaded',
+        'lines_to_check' => 'Lines to check',
+        'over_contract' => 'Over contract',
+        'open' => 'Review',
+        'view' => 'Open',
+        'when' => 'When',
+        'decision' => 'Decision',
+        'line' => 'Line',
+        'by' => 'By',
+        'reason' => 'Reason',
+        'system' => 'System',
+        'decisions' => [
+            'line_approved' => 'Approved',
+            'line_rejected' => 'Rejected',
+            'line_held' => 'On hold',
+        ],
+    ],
 ];

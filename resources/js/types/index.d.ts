@@ -194,3 +194,21 @@ export type PageProps<T extends Record<string, unknown> = Record<string, unknown
     translations: Record<string, any>;
     locale: string;
 };
+
+// ── Review Center ──
+export type DecisionEventType = 'line_approved' | 'line_rejected' | 'line_held';
+
+/** One human decision on an invoice line, as listed in the Review Center history. */
+export interface DecisionEvent {
+    id: number;
+    event_type: DecisionEventType;
+    created_at: string;
+    reason: string | null;
+    invoice_id: number;
+    invoice_number: string | null;
+    original_filename: string | null;
+    vendor_name: string | null;
+    actor_name: string | null;
+    item_name: string | null;
+    raw_item_text: string | null;
+}

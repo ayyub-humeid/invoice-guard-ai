@@ -3,7 +3,7 @@ import { FlashMessage } from '@/Components/FlashMessage';
 import { cn } from '@/lib/utils';
 import { useTranslate } from '@/lib/useTranslate';
 import { LanguageToggle } from '@/Components/LanguageToggle';
-import { Package, Users, FileText, LayoutDashboard, Receipt, Archive, Layers, LogOut, User as UserIcon } from 'lucide-react';
+import { Package, Users, FileText, LayoutDashboard, Receipt, Archive, Layers, LogOut, User as UserIcon, ClipboardCheck } from 'lucide-react';
 import type { PageProps } from '@/types';
 import { Button } from '@/Components/ui/Button';
 import { useState, useRef, useEffect } from 'react';
@@ -31,9 +31,13 @@ export default function AppLayout({ children, title }: AppLayoutProps) {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
+    // A review page lives under /invoices but belongs to the Review Center.
+    const reviewPage = /^\/invoices\/\d+\/review/.test(currentPath);
+
     const navItems = [
         { href: '/dashboard', label: t('nav.dashboard') || 'Dashboard', icon: LayoutDashboard },
-        { href: '/invoices', label: t('nav.invoices') || 'Invoices', icon: Receipt },
+        { href: '/invoices', label: t('nav.invoices') || 'Invoices', icon: Receipt, active: !reviewPage && currentPath.startsWith('/invoices') },
+        { href: '/review-center', label: t('nav.review_center'), icon: ClipboardCheck, active: reviewPage || currentPath.startsWith('/review-center') },
         { href: '/batches', label: t('nav.batches') || 'Batches', icon: Layers },
         { href: '/vendors', label: t('nav.vendors'), icon: Users },
         { href: '/items', label: t('nav.items'), icon: Package },
@@ -57,7 +61,7 @@ export default function AppLayout({ children, title }: AppLayoutProps) {
                 {/* Nav links */}
                 <nav className="flex-1 space-y-0.5 px-3 py-4">
                     {navItems.map((item) => {
-                        const isActive = currentPath.startsWith(item.href);
+                        const isActive = item.active ?? currentPath.startsWith(item.href);
                         return (
                             <Link
                                 key={item.href}

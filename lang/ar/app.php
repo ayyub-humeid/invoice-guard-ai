@@ -9,7 +9,8 @@ return [
         'dashboard' => 'لوحة التحكم',
         'invoices' => 'الفواتير',
         'batches' => 'الدفعات',
-        'inventory' => 'المخزون'
+        'inventory' => 'المخزون',
+        'review_center' => 'مركز المراجعة',
     ],
 
     // ── Shared ──
@@ -473,4 +474,30 @@ return [
         'keyboard_hints' => 'اختصارات: A اعتماد، H تعليق، R رفض، J/K تنقل، ? مساعدة',
     ],
 
+    // ── مركز المراجعة: قائمة الانتظار وسجل القرارات ──
+    'review_center' => [
+        'title' => 'مركز المراجعة',
+        'tabs' => [
+            'queue' => 'بانتظار المراجعة',
+            'history' => 'سجل القرارات',
+        ],
+        'queue_empty' => 'لا توجد فواتير بانتظار المراجعة.',
+        'history_empty' => 'لا توجد قرارات بعد.',
+        'received' => 'تاريخ الرفع',
+        'lines_to_check' => 'بنود تحتاج فحص',
+        'over_contract' => 'زيادة عن العقد',
+        'open' => 'مراجعة',
+        'view' => 'فتح',
+        'when' => 'الوقت',
+        'decision' => 'القرار',
+        'line' => 'البند',
+        'by' => 'بواسطة',
+        'reason' => 'السبب',
+        'system' => 'النظام',
+        'decisions' => [
+            'line_approved' => 'موافقة',
+            'line_rejected' => 'رفض',
+            'line_held' => 'تعليق',
+        ],
+    ],
 ];

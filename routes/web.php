@@ -9,6 +9,7 @@ use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\InvoiceReceivingController;
 use App\Http\Controllers\InvoiceReviewController;
 use App\Http\Controllers\ItemController;
+use App\Http\Controllers\ReviewCenterController;
 use App\Http\Controllers\VendorController;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
@@ -59,6 +60,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('invoices.file');
 
     // ── Session 13: Review Center ──
+    Route::get('/review-center', [ReviewCenterController::class, 'index'])
+        ->name('review-center.index');
     Route::get('/invoices/{invoice}/review', [InvoiceReviewController::class, 'show'])
         ->name('invoices.review');
     Route::get('/invoices/items/search', [InvoiceReviewController::class, 'searchItems'])
