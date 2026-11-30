@@ -51,7 +51,7 @@ class SocialiteController extends Controller
 
             return redirect()->intended(config('fortify.home', '/'));
         } catch (\Exception $e) {
-            return redirect('/login')->with('error', 'Google login failed. Please try again.');
+            return redirect('/login')->with('error', __('app.errors.google_failed'));
         }
     }
 }

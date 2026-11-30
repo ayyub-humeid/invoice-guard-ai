@@ -203,7 +203,7 @@ class BatchService
     private function guardNotArchived(Batch $batch): void
     {
         if ($batch->status === BatchStatus::Archived) {
-            throw new DomainException("Batch #{$batch->id} is archived and cannot be modified.");
+            throw new DomainException(__('app.errors.batch_archived', ['batch' => $batch->id]));
         }
     }
 
@@ -214,7 +214,7 @@ class BatchService
 
         if (! $isAdmin && ! $isCreator) {
             throw new DomainException(
-                "Only an Admin or the batch creator can perform this action."
+                __('app.errors.batch_forbidden')
             );
         }
     }

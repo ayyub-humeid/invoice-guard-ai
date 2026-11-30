@@ -42,7 +42,7 @@ class ReceivingService
         ?string $note = null,
     ): GoodsReceived {
         if (empty($lines)) {
-            throw new DomainException('Receipt is empty.');
+            throw new DomainException(__('app.errors.receipt_empty'));
         }
 
         // Validate and resolve everything before writing anything.
@@ -148,7 +148,7 @@ class ReceivingService
         $invoiceLines = $invoice->lines()->with('item')->whereIn('id', $invoiceLineIds)->get()->keyBy('id');
 
         if ($invoiceLines->count() !== count(array_unique($invoiceLineIds))) {
-            throw new DomainException('Receipt references lines that are not on this invoice.');
+            throw new DomainException(__('app.errors.receipt_foreign_lines'));
         }
 
         $out = [];
@@ -160,11 +160,11 @@ class ReceivingService
             $accepted = $received - $damaged;
 
             if ($received < 0 || $damaged < 0) {
-                throw new DomainException("Line #{$lineId}: quantities cannot be negative.");
+                throw new DomainException(__('app.errors.receipt_negative', ['line' => $lineId]));
             }
 
             if ($damaged > $received) {
-                throw new DomainException("Line #{$lineId}: damaged ({$damaged}) exceeds received ({$received}).");
+                throw new DomainException(__('app.errors.receipt_damaged', ['line' => $lineId, 'damaged' => $damaged, 'received' => $received]));
             }
 
             /** @var InvoiceLine $invLine */
@@ -172,7 +172,7 @@ class ReceivingService
             $item    = $invLine->item;
 
             if ($item === null) {
-                throw new DomainException("Line #{$lineId}: item not yet resolved — cannot receive.");
+                throw new DomainException(__('app.errors.receipt_unresolved', ['line' => $lineId]));
             }
 
             $uom    = $invLine->uom;
@@ -180,8 +180,7 @@ class ReceivingService
 
             if ($factor === null) {
                 throw new DomainException(
-                    "Line #{$lineId}: no UOM conversion for '{$uom}' on item '{$item->name}'. "
-                    . 'Add the conversion to the item before receiving — the receipt was not posted.'
+                    __('app.errors.receipt_no_conversion', ['line' => $lineId, 'uom' => $uom, 'item' => $item->name])
                 );
             }
 

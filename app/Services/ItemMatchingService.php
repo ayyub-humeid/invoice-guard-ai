@@ -196,7 +196,10 @@ class ItemMatchingService
     public function confirmMatch(InvoiceLine $line, int $confirmedItemId, ?int $actorId = null): void
     {
         if ($line->status->isDecided()) {
-            throw new \DomainException("Line #{$line->id} is already {$line->status->value}.");
+            throw new \DomainException(__('app.errors.line_already', [
+                'line'   => $line->id,
+                'status' => __("app.review.line_status_labels.{$line->status->value}"),
+            ]));
         }
 
         $actorId ??= auth()->id();

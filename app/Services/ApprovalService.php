@@ -49,7 +49,7 @@ class ApprovalService
 
         if (! in_array($line->status, self::APPROVABLE, true)) {
             throw new DomainException(
-                "Line #{$line->id} cannot be approved from status {$line->status->value}."
+                __('app.errors.line_cannot_approve', $this->context($line))
             );
         }
 
@@ -58,7 +58,7 @@ class ApprovalService
             && blank($reason)
         ) {
             throw new DomainException(
-                "Approving a {$line->status->value} line requires a reason."
+                __('app.errors.approval_reason_required', $this->context($line))
             );
         }
 
@@ -76,12 +76,12 @@ class ApprovalService
         }
 
         if (blank($reason)) {
-            throw new DomainException('A hold requires a reason.');
+            throw new DomainException(__('app.errors.hold_reason_required'));
         }
 
         if ($line->status->isDecided()) {
             throw new DomainException(
-                "Line #{$line->id} is already {$line->status->value}; a decided line cannot be held."
+                __('app.errors.line_decided_no_hold', $this->context($line))
             );
         }
 
@@ -99,11 +99,11 @@ class ApprovalService
         }
 
         if (blank($reason)) {
-            throw new DomainException('A rejection requires a reason.');
+            throw new DomainException(__('app.errors.reject_reason_required'));
         }
 
         if ($line->status === LineStatus::Approved) {
-            throw new DomainException("Line #{$line->id} is already approved.");
+            throw new DomainException(__('app.errors.line_already', $this->context($line)));
         }
 
         return $line->transitionTo(
@@ -135,11 +135,17 @@ class ApprovalService
         });
     }
 
+    /** @return array{line: int, status: string} */
+    private function context(InvoiceLine $line): array
+    {
+        return ['line' => $line->id, 'status' => __("app.review.line_status_labels.{$line->status->value}")];
+    }
+
     private function guardResolved(InvoiceLine $line): void
     {
         if (in_array($line->status, self::UNRESOLVED, true)) {
             throw new DomainException(
-                "Line #{$line->id} is {$line->status->value} — resolve the item/UOM before approving."
+                __('app.errors.line_unresolved', $this->context($line))
             );
         }
     }
