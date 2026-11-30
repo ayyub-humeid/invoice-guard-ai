@@ -54,6 +54,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/invoices/{invoice}/retry', [InvoiceController::class, 'retry'])
         ->name('invoices.retry');
 
+    // Authenticated file stream (private disk). The only way to read the original.
+    Route::get('/invoices/{invoice}/file', [InvoiceController::class, 'file'])
+        ->name('invoices.file');
+
     // ── Session 13: Review Center ──
     Route::get('/invoices/{invoice}/review', [InvoiceReviewController::class, 'show'])
         ->name('invoices.review');

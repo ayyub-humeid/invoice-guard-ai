@@ -1,13 +1,30 @@
 import { useRef, useState } from 'react';
 import { Move, ZoomIn, ZoomOut } from 'lucide-react';
+import { useTranslate } from '@/lib/useTranslate';
 
 const buttonClass = 'rounded p-1 text-secondary hover:bg-surface-raised';
 
-/** The original invoice image with zoom and drag-to-pan. */
-export function DocumentViewer({ path, name }: { path: string | null; name: string | null }) {
+const isPdf = (name: string | null, path: string | null) =>
+    /\.pdf$/i.test(name ?? '') || /\.pdf$/i.test(path ?? '');
+
+/**
+ * Invoice document: PDF rendered in an <object>, image with zoom and pan.
+ * Served by the authenticated /invoices/{id}/file route (private disk).
+ */
+export function DocumentViewer({
+    invoiceId,
+    path,
+    name,
+}: {
+    invoiceId: number;
+    path: string | null;
+    name: string | null;
+}) {
+    const t = useTranslate();
     const [zoom, setZoom] = useState(1);
     const [pan, setPan] = useState({ x: 0, y: 0 });
     const [dragging, setDragging] = useState(false);
+    const [failed, setFailed] = useState(false);
     const dragStart = useRef({ x: 0, y: 0 });
 
     const startDrag = (e: React.MouseEvent) => {
@@ -22,36 +39,54 @@ export function DocumentViewer({ path, name }: { path: string | null; name: stri
 
     const stopDrag = () => setDragging(false);
 
+    const url = path ? `/invoices/${invoiceId}/file` : null;
+    const pdf = isPdf(name, path);
+
     return (
         <div className="overflow-hidden rounded-lg border border-border bg-surface-raised">
             <div className="flex items-center justify-between border-b border-border bg-surface px-3 py-2">
                 <span className="text-xs font-medium text-muted">{name}</span>
-                <div className="flex items-center gap-1">
-                    <button onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))} className={buttonClass}>
-                        <ZoomOut className="h-3.5 w-3.5" />
-                    </button>
-                    <span className="w-10 text-center text-xs tabular-nums text-muted">
-                        {Math.round(zoom * 100)}%
-                    </span>
-                    <button onClick={() => setZoom((z) => Math.min(3, z + 0.25))} className={buttonClass}>
-                        <ZoomIn className="h-3.5 w-3.5" />
-                    </button>
-                    <button onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }} className={buttonClass}>
-                        <Move className="h-3.5 w-3.5" />
-                    </button>
-                </div>
+                {!pdf && (
+                    <div className="flex items-center gap-1">
+                        <button onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))} className={buttonClass}>
+                            <ZoomOut className="h-3.5 w-3.5" />
+                        </button>
+                        <span className="w-10 text-center text-xs tabular-nums text-muted">
+                            {Math.round(zoom * 100)}%
+                        </span>
+                        <button onClick={() => setZoom((z) => Math.min(3, z + 0.25))} className={buttonClass}>
+                            <ZoomIn className="h-3.5 w-3.5" />
+                        </button>
+                        <button onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }} className={buttonClass}>
+                            <Move className="h-3.5 w-3.5" />
+                        </button>
+                    </div>
+                )}
             </div>
             <div
                 className="relative select-none overflow-hidden bg-surface"
-                style={{ height: 'calc(100vh - 14rem)', cursor: dragging ? 'grabbing' : 'grab' }}
-                onMouseDown={startDrag}
-                onMouseMove={drag}
-                onMouseUp={stopDrag}
-                onMouseLeave={stopDrag}
+                style={{
+                    height: 'calc(100vh - 14rem)',
+                    cursor: pdf ? 'default' : dragging ? 'grabbing' : 'grab',
+                }}
+                onMouseDown={pdf ? undefined : startDrag}
+                onMouseMove={pdf ? undefined : drag}
+                onMouseUp={pdf ? undefined : stopDrag}
+                onMouseLeave={pdf ? undefined : stopDrag}
             >
-                {path ? (
+                {!url || failed ? (
+                    <div className="flex h-full items-center justify-center text-sm text-muted">
+                        {t('invoices.file.missing')}
+                    </div>
+                ) : pdf ? (
+                    <object data={url} type="application/pdf" className="h-full w-full">
+                        <a href={url} target="_blank" rel="noreferrer" className="text-sm text-link underline">
+                            {name ?? 'Open PDF'}
+                        </a>
+                    </object>
+                ) : (
                     <img
-                        src={`/storage/${path}`}
+                        src={url}
                         alt={name ?? 'Invoice'}
                         className="max-w-none transition-transform duration-100"
                         style={{
@@ -59,11 +94,8 @@ export function DocumentViewer({ path, name }: { path: string | null; name: stri
                             transformOrigin: 'top start',
                         }}
                         draggable={false}
+                        onError={() => setFailed(true)}
                     />
-                ) : (
-                    <div className="flex h-full items-center justify-center text-sm text-muted">
-                        No preview available
-                    </div>
                 )}
             </div>
         </div>

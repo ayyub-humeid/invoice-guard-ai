@@ -104,6 +104,7 @@ export default function InvoiceReview({
             >
                 <div className="sticky top-20 w-[40%] shrink-0">
                     <DocumentViewer
+                        invoiceId={invoice.id}
                         path={invoice.file_path}
                         name={invoice.original_filename}
                     />

@@ -11,8 +11,10 @@ use App\Services\BatchService;
 use App\Services\InvoiceService;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Thin controller — all business logic delegated to InvoiceService.
@@ -73,5 +75,25 @@ class InvoiceController extends Controller
         $this->invoiceService->retryExtraction($invoice);
 
         return redirect()->back()->with('success', __('app.invoices.retry_started'));
+    }
+
+    /**
+     * Stream the stored invoice file inline (authenticated).
+     *
+     * Uses the default filesystem disk (config/filesystems.php, FILESYSTEM_DISK).
+     * Switching to S3 or another driver is a one-line env change; this code does not care.
+     * 404 for unknown invoices (route binding), 404 for a missing file on the disk,
+     * no directory traversal: file_path is set by the system on upload, never user input.
+     */
+    public function file(Invoice $invoice): StreamedResponse
+    {
+        abort_unless($invoice->file_path, 404, __('app.invoices.file.missing'));
+        abort_unless(Storage::exists($invoice->file_path), 404, __('app.invoices.file.missing'));
+
+        return Storage::response(
+            $invoice->file_path,
+            $invoice->original_filename ?? basename($invoice->file_path),
+            ['Content-Disposition' => 'inline'],
+        );
     }
 }

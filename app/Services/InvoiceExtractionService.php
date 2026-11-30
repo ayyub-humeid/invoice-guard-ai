@@ -17,7 +17,7 @@ use RuntimeException;
  * Orchestrates AI-powered invoice data extraction.
  *
  * 3-Step flow (Session 6):
- *   Step 1 - Read the invoice file from storage (Storage::disk('local'))
+ *   Step 1 - Read the invoice file from the default disk (Storage::get)
  *   Step 2 - Send image/PDF directly to Claude vision model (no Tesseract OCR)
  *             via InvoiceExtractionAgent using StoredImage or StoredDocument attachment.
  *             Structured output is enforced by EXTRACTION_SCHEMA.json schema definition.
