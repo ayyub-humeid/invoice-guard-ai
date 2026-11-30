@@ -33,6 +33,7 @@ return [
 
     // ── Auth ──
     'auth' => [
+        'password_incorrect' => 'The password you entered is incorrect.',
         'login' => 'Log in',
         'login_desc' => 'Enter your credentials to access your account',
         'email' => 'Email address',
@@ -130,6 +131,10 @@ return [
 
     // ── Contracts ──
     'contracts' => [
+        'free_goods' => 'Free goods (optional)',
+        'buy_qty' => 'Buy quantity',
+        'free_qty' => 'Free quantity',
+        'price_in' => 'Agreed price (:currency)',
         'title' => 'Contracts',
         'create' => 'Add Contract',
         'edit' => 'Edit Contract',
@@ -150,7 +155,6 @@ return [
         'add_tier' => 'Add Tier',
         'min_qty' => 'Min Qty',
         'agreed_price' => 'Agreed Price',
-        'free_goods_rule' => 'Free Goods Rule (JSON)',
         'created_at' => 'Created At',
         'created' => 'Contract created successfully.',
         'updated' => 'Contract updated successfully.',
@@ -165,6 +169,31 @@ return [
         'inactive' => 'In-Active',
 
     ],
+
+    // ── Messages shown when an action is refused ──
+    'errors' => [
+        'line_cannot_approve' => 'Line #:line cannot be approved while its status is ":status".',
+        'approval_reason_required' => 'Approving a line with status ":status" requires a reason.',
+        'hold_reason_required' => 'A hold requires a reason.',
+        'reject_reason_required' => 'A rejection requires a reason.',
+        'line_decided_no_hold' => 'Line #:line is already ":status"; a decided line cannot be held.',
+        'line_already' => 'Line #:line is already ":status".',
+        'line_unresolved' => 'Line #:line is ":status". Resolve the item or unit before approving.',
+        'batch_archived' => 'Batch #:batch is archived and cannot be modified.',
+        'batch_forbidden' => 'Only an admin or the batch creator can do this.',
+        'receipt_empty' => 'The receipt is empty.',
+        'receipt_foreign_lines' => 'The receipt refers to lines that are not on this invoice.',
+        'receipt_negative' => 'Line #:line: quantities cannot be negative.',
+        'receipt_damaged' => 'Line #:line: damaged (:damaged) exceeds received (:received).',
+        'receipt_unresolved' => 'Line #:line: the item is not identified yet, so it cannot be received.',
+        'receipt_no_conversion' => 'Line #:line: item \':item\' has no conversion for unit \':uom\'. Add it to the item first. The receipt was not posted.',
+        'contract_no_tiers' => 'Every contract line needs at least one price tier.',
+        'contract_overlap' => 'These dates overlap another contract for this vendor.',
+        'cannot_retry' => 'An invoice with status ":status" cannot be retried.',
+        'google_failed' => 'Google sign-in failed. Please try again.',
+    ],
+
+    'request_failed' => 'The request failed. Please try again.',
 
     // ── UOM labels ──
     'uom' => [
@@ -202,6 +231,8 @@ return [
 
     // ── Invoices ──
     'invoices' => [
+        'quantity' => 'Quantity',
+        'unit_price' => 'Unit Price',
         'moved' => 'Invoices moved.',
         'drop_here' => 'Drop to upload',
         'drop_into' => 'Drop to upload into :name',
@@ -324,6 +355,7 @@ return [
             'posted' => 'Goods received and stock ledger updated.',
         ],
         'file' => [
+            'open' => 'Open PDF',
             'missing' => 'Invoice file is not available.',
         ],
     ],

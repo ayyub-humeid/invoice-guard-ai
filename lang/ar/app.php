@@ -33,6 +33,7 @@ return [
 
     // ── Auth ──
     'auth' => [
+        'password_incorrect' => 'كلمة المرور التي أدخلتها غير صحيحة.',
         'login' => 'تسجيل الدخول',
         'login_desc' => 'أدخل بيانات الاعتماد الخاصة بك للوصول',
         'email' => 'البريد الإلكتروني',
@@ -130,6 +131,10 @@ return [
 
     // ── Contracts ──
     'contracts' => [
+        'free_goods' => 'بضاعة مجانية (اختياري)',
+        'buy_qty' => 'كمية الشراء',
+        'free_qty' => 'الكمية المجانية',
+        'price_in' => 'السعر المتفق عليه (:currency)',
         'title' => 'العقود',
         'create' => 'إضافة عقد',
         'edit' => 'تعديل العقد',
@@ -150,7 +155,6 @@ return [
         'add_tier' => 'إضافة مستوى',
         'min_qty' => 'الكمية الدنيا',
         'agreed_price' => 'السعر المتفق عليه',
-        'free_goods_rule' => 'قاعدة البضائع المجانية (JSON)',
         'created_at' => 'تاريخ الإنشاء',
         'created' => 'تم إنشاء العقد بنجاح.',
         'updated' => 'تم تحديث العقد بنجاح.',
@@ -164,6 +168,31 @@ return [
         'active' => 'نشط',
         'inactive' => 'غير نشط',
     ],
+
+    // ── Messages shown when an action is refused ──
+    'errors' => [
+        'line_cannot_approve' => 'لا يمكن الموافقة على البند رقم :line وحالته ":status".',
+        'approval_reason_required' => 'الموافقة على بند حالته ":status" تتطلب ذكر السبب.',
+        'hold_reason_required' => 'التعليق يتطلب ذكر السبب.',
+        'reject_reason_required' => 'الرفض يتطلب ذكر السبب.',
+        'line_decided_no_hold' => 'البند رقم :line حالته ":status" بالفعل، ولا يمكن تعليق بند تم البت فيه.',
+        'line_already' => 'البند رقم :line حالته ":status" بالفعل.',
+        'line_unresolved' => 'البند رقم :line حالته ":status". حدد المنتج أو الوحدة قبل الموافقة.',
+        'batch_archived' => 'الدفعة رقم :batch مؤرشفة ولا يمكن تعديلها.',
+        'batch_forbidden' => 'هذا الإجراء متاح للمدير أو منشئ الدفعة فقط.',
+        'receipt_empty' => 'سند الاستلام فارغ.',
+        'receipt_foreign_lines' => 'سند الاستلام يشير إلى بنود ليست ضمن هذه الفاتورة.',
+        'receipt_negative' => 'البند رقم :line: لا يمكن أن تكون الكميات سالبة.',
+        'receipt_damaged' => 'البند رقم :line: الكمية التالفة (:damaged) أكبر من المستلمة (:received).',
+        'receipt_unresolved' => 'البند رقم :line: لم يتم تحديد المنتج بعد، لذلك لا يمكن استلامه.',
+        'receipt_no_conversion' => 'البند رقم :line: لا يوجد تحويل للوحدة \':uom\' في المنتج \':item\'. أضف التحويل أولاً. لم يتم تسجيل الاستلام.',
+        'contract_no_tiers' => 'يجب أن يحتوي كل بند في العقد على مستوى سعر واحد على الأقل.',
+        'contract_overlap' => 'تتداخل هذه التواريخ مع عقد آخر لنفس المورد.',
+        'cannot_retry' => 'لا يمكن إعادة محاولة فاتورة حالتها ":status".',
+        'google_failed' => 'فشل تسجيل الدخول عبر Google. حاول مرة أخرى.',
+    ],
+
+    'request_failed' => 'فشل الطلب. حاول مرة أخرى.',
 
     // ── UOM labels ──
     'uom' => [
@@ -201,6 +230,8 @@ return [
 
     // ── Invoices ──
     'invoices' => [
+        'quantity' => 'الكمية',
+        'unit_price' => 'سعر الوحدة',
         'moved' => 'تم نقل الفواتير.',
         'drop_here' => 'أفلت الملفات لرفعها',
         'drop_into' => 'أفلت الملفات لرفعها إلى :name',
@@ -322,6 +353,7 @@ return [
             'posted' => 'تم استلام البضاعة وتحديث دفتر المخزون.',
         ],
         'file' => [
+            'open' => 'فتح ملف PDF',
             'missing' => 'ملف الفاتورة غير متاح.',
         ],
     ],
