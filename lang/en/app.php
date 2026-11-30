@@ -294,6 +294,17 @@ return [
             'billed' => 'Billed',
             'contract' => 'Contract',
         ],
+        'approval' => [
+            'success' => 'Line decision saved.',
+            'bulk_approved' => ':count line(s) approved for payment.',
+            'no_matched_lines' => 'No matched lines left to approve.',
+        ],
+        'receiving' => [
+            'posted' => 'Goods received and stock ledger updated.',
+        ],
+        'file' => [
+            'missing' => 'Invoice file is not available.',
+        ],
     ],
 
     // ── Batches (Session 14) ──
