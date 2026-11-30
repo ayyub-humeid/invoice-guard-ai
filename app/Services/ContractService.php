@@ -93,23 +93,15 @@ class ContractService
             ]);
 
             if (isset($lineData['tiers']) && is_array($lineData['tiers'])) {
-                $hasZeroTier = false;
+                // The lowest tier may start above 0: smaller quantities have no contract price.
                 foreach ($lineData['tiers'] as $tierData) {
-                    $minQty = (int) ($tierData['min_qty'] ?? 0);
-                    if ($minQty === 0) {
-                        $hasZeroTier = true;
-                    }
                     $line->tiers()->create([
-                        'min_qty'      => $minQty,
+                        'min_qty'      => (int) $tierData['min_qty'],
                         'agreed_price' => (int) $tierData['agreed_price'],
                     ]);
                 }
-
-                if (!$hasZeroTier) {
-                    throw new InvalidArgumentException("Every contract line must have at least one tier with min_qty=0.");
-                }
             } else {
-                throw new InvalidArgumentException("Contract lines must have tiers.");
+                throw new InvalidArgumentException(__('app.errors.contract_no_tiers'));
             }
         }
     }
@@ -140,7 +132,7 @@ class ContractService
         });
 
         if ($query->exists()) {
-            throw new InvalidArgumentException("Contract date range overlaps with an existing contract for this vendor.");
+            throw new InvalidArgumentException(__('app.errors.contract_overlap'));
         }
     }
 }

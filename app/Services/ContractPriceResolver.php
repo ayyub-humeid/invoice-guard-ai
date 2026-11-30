@@ -55,7 +55,7 @@ class ContractPriceResolver
                 ->first();
 
             if (!$tier) {
-                return null; // Should not happen if min_qty=0 is enforced, but safe fallback
+                return null; // quantity is below the contract minimum
             }
 
             // Step 4: Handle free-goods deals (MVP: return agreed price immediately)
