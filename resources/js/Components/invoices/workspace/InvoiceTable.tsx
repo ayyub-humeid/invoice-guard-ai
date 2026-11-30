@@ -10,9 +10,10 @@ interface Props {
     onSelect: (ids: number[]) => void;
     /** Show each invoice's batch name; useful when several batches are listed together. */
     showBatch: boolean;
+    canDelete: boolean;
 }
 
-export function InvoiceTable({ invoices, selected, onSelect, showBatch }: Props) {
+export function InvoiceTable({ invoices, selected, onSelect, showBatch, canDelete }: Props) {
     const t = useTranslate();
     const ids = invoices.map((invoice) => invoice.id);
     const allSelected = ids.length > 0 && ids.every((id) => selected.includes(id));
@@ -41,6 +42,7 @@ export function InvoiceTable({ invoices, selected, onSelect, showBatch }: Props)
                         key={invoice.id}
                         invoice={invoice}
                         showBatch={showBatch}
+                        canDelete={canDelete}
                         selected={selected.includes(invoice.id)}
                         onToggle={(on) => onSelect(
                             on ? [...selected, invoice.id] : selected.filter((id) => id !== invoice.id),

@@ -24,10 +24,11 @@ interface Props extends PageProps {
     selectedBatch: (Batch & { metrics: BatchMetrics }) | null;
     filters: Filters;
     errors: Record<string, string>;
+    canDelete: boolean;
 }
 
 export default function InvoicesIndex({
-    invoices, viewCounts, totals, batches, selectedBatch, filters, errors,
+    invoices, viewCounts, totals, batches, selectedBatch, filters, errors, canDelete,
 }: Props) {
     const t = useTranslate();
     const [selected, setSelected] = useState<number[]>([]);
@@ -97,6 +98,7 @@ export default function InvoicesIndex({
                                 selected={selected}
                                 onSelect={setSelected}
                                 showBatch={!filters.batch}
+                                canDelete={canDelete}
                             />
                         )}
 

@@ -1,4 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
+import { DeleteInvoiceButton } from '@/Components/invoices/workspace/DeleteInvoiceButton';
 import { StatusBadge } from '@/Components/invoices/StatusBadge';
 import { InvoiceRowAction } from '@/Components/invoices/workspace/InvoiceRowAction';
 import { Checkbox } from '@/Components/ui/Checkbox';
@@ -13,10 +14,11 @@ interface Props {
     invoice: Invoice;
     selected: boolean;
     showBatch: boolean;
+    canDelete: boolean;
     onToggle: (selected: boolean) => void;
 }
 
-export function InvoiceRow({ invoice, selected, showBatch, onToggle }: Props) {
+export function InvoiceRow({ invoice, selected, showBatch, canDelete, onToggle }: Props) {
     const t = useTranslate();
     const { locale } = usePage<PageProps>().props;
     const flagged = invoice.flagged_lines_count ?? 0;
@@ -65,7 +67,10 @@ export function InvoiceRow({ invoice, selected, showBatch, onToggle }: Props) {
                 )}
             </TableCell>
             <TableCell className="text-end">
-                <InvoiceRowAction invoice={invoice} />
+                <div className="inline-flex items-center gap-1">
+                    <InvoiceRowAction invoice={invoice} />
+                    {canDelete && <DeleteInvoiceButton invoice={invoice} />}
+                </div>
             </TableCell>
         </TableRow>
     );
