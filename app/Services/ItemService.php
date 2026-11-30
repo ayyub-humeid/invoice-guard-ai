@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Item;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
 
 class ItemService
 {
@@ -20,6 +21,16 @@ class ItemService
             ->orderBy('name')
             ->paginate($perPage)
             ->withQueryString();
+    }
+
+    /** Short list for type-ahead pickers. */
+    public function search(string $term, int $limit = 20): Collection
+    {
+        return Item::query()
+            ->where('name', 'ILIKE', "%{$term}%")
+            ->orWhere('sku', 'ILIKE', "%{$term}%")
+            ->limit($limit)
+            ->get(['id', 'name', 'sku', 'base_uom']);
     }
 
     public function create(array $data): Item

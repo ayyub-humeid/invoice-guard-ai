@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Invoice\ApproveLineRequest;
+use App\Http\Requests\Invoice\HoldLineRequest;
+use App\Http\Requests\Invoice\RejectLineRequest;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
 use App\Services\ApprovalService;
@@ -12,42 +15,25 @@ use Illuminate\Support\Facades\Gate;
 
 /**
  * Thin: per CLAUDE.md rule 9 all logic lives in {@see ApprovalService}.
+ * The line routes are scoped, so a line from another invoice is a 404.
  */
 class InvoiceApprovalController extends Controller
 {
     public function __construct(private readonly ApprovalService $approval) {}
 
-    public function approve(Request $request, Invoice $invoice, InvoiceLine $line): RedirectResponse
+    public function approve(ApproveLineRequest $request, Invoice $invoice, InvoiceLine $line): RedirectResponse
     {
-        $this->authorizeLine($invoice, $line);
-        Gate::authorize('approve-lines');
-
-        $data = $request->validate(['reason' => 'nullable|string|max:500']);
-
-        return $this->run(fn () => $this->approval->approveLine($line, $request->user(), $data['reason'] ?? null));
+        return $this->run(fn () => $this->approval->approveLine($line, $request->user(), $request->validated('reason')));
     }
 
-    public function hold(Request $request, Invoice $invoice, InvoiceLine $line): RedirectResponse
+    public function hold(HoldLineRequest $request, Invoice $invoice, InvoiceLine $line): RedirectResponse
     {
-        $this->authorizeLine($invoice, $line);
-        Gate::authorize('approve-lines');
-
-        $data = $request->validate(['reason' => 'required|string|max:500']);
-
-        return $this->run(fn () => $this->approval->holdLine($line, $request->user(), $data['reason']));
+        return $this->run(fn () => $this->approval->holdLine($line, $request->user(), $request->validated('reason')));
     }
 
-    public function reject(Request $request, Invoice $invoice, InvoiceLine $line): RedirectResponse
+    public function reject(RejectLineRequest $request, Invoice $invoice, InvoiceLine $line): RedirectResponse
     {
-        $this->authorizeLine($invoice, $line);
-        Gate::authorize('approve-lines');
-
-        $data = $request->validate([
-            'reason'  => 'required|string|max:500',
-            'confirm' => 'required|accepted',
-        ]);
-
-        return $this->run(fn () => $this->approval->rejectLine($line, $request->user(), $data['reason']));
+        return $this->run(fn () => $this->approval->rejectLine($line, $request->user(), $request->validated('reason')));
     }
 
     public function approveAllMatched(Request $request, Invoice $invoice): RedirectResponse
@@ -62,11 +48,6 @@ class InvoiceApprovalController extends Controller
                 ? __('invoices.approval.no_matched_lines')
                 : __('invoices.approval.bulk_approved', ['count' => $approved]),
         );
-    }
-
-    private function authorizeLine(Invoice $invoice, InvoiceLine $line): void
-    {
-        abort_unless($line->invoice_id === $invoice->id, 404);
     }
 
     private function run(callable $action): RedirectResponse

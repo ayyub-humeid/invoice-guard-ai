@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Batch\StoreBatchRequest;
+use App\Http\Requests\Batch\UpdateBatchRequest;
 use App\Models\Batch;
 use App\Models\Vendor;
 use App\Services\BatchService;
-use Illuminate\Support\Facades\DB;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -49,16 +50,9 @@ class BatchController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(StoreBatchRequest $request): RedirectResponse
     {
-        $data = $request->validate([
-            'name'        => ['required', 'string', 'max:200'],
-            'description' => ['nullable', 'string', 'max:2000'],
-            'notes'       => ['nullable', 'string', 'max:5000'],
-            'vendor_id'   => ['nullable', 'exists:vendors,id'],
-        ]);
-
-        $batch = $this->batches->create($data, $request->user());
+        $batch = $this->batches->create($request->validated(), $request->user());
 
         if ($request->input('return_to') === 'invoices') {
             return redirect()->route('invoices.index', ['batch' => $batch->id])
@@ -73,17 +67,10 @@ class BatchController extends Controller
         return redirect()->back()->with('success', __('app.batches.created'));
     }
 
-    public function update(Request $request, Batch $batch): RedirectResponse
+    public function update(UpdateBatchRequest $request, Batch $batch): RedirectResponse
     {
-        $data = $request->validate([
-            'name'        => ['sometimes', 'required', 'string', 'max:200'],
-            'description' => ['nullable', 'string', 'max:2000'],
-            'notes'       => ['nullable', 'string', 'max:5000'],
-            'vendor_id'   => ['nullable', 'exists:vendors,id'],
-        ]);
-
         try {
-            $this->batches->update($batch, $data);
+            $this->batches->update($batch, $request->validated());
 
             return redirect()->back()->with('success', __('app.batches.updated'));
         } catch (DomainException $e) {
