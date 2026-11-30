@@ -22,8 +22,8 @@ class Contract extends Model
     ];
 
     protected $casts = [
-        'valid_from' => 'date',
-        'valid_to'   => 'date',
+        'valid_from' => 'date:Y-m-d',
+        'valid_to'   => 'date:Y-m-d',
     ];
 
     public function vendor(): BelongsTo

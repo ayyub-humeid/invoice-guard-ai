@@ -36,7 +36,7 @@ class Invoice extends Model
     ];
 
     protected $casts = [
-        'invoice_date'    => 'date',
+        'invoice_date'    => 'date:Y-m-d',
         'status'          => InvoiceStatus::class,
         'raw_ai_response' => 'array',
     ];

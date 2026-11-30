@@ -66,8 +66,8 @@ class InvoiceReviewService
         return [
             'contract_id'       => $contract->id,
             'contract_number'   => $contract->contract_number,
-            'valid_from'        => $contract->valid_from,
-            'valid_to'          => $contract->valid_to,
+            'valid_from'        => $contract->valid_from?->toDateString(),
+            'valid_to'          => $contract->valid_to?->toDateString(),
             'tier_min_qty'      => $tier?->min_qty,
             'tier_agreed_price' => $tier?->agreed_price,
             'uom_factor'        => $item?->toBaseUnits(1.0, $line->uom),
