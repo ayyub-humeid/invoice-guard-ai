@@ -96,6 +96,26 @@ class InvoiceLine extends Model
     }
 
     /**
+     * Whether this line was put on hold before its item and unit were resolved.
+     * Holding must not become a way to approve an unresolved line.
+     */
+    public function heldWhileUnresolved(): bool
+    {
+        if ($this->status !== LineStatus::Held) {
+            return false;
+        }
+
+        $from = InvoiceEvent::query()
+            ->where('invoice_id', $this->invoice_id)
+            ->where('to_status', LineStatus::Held->value)
+            ->where('metadata->line_id', $this->id)
+            ->latest('id')
+            ->value('from_status');
+
+        return $from !== null && (LineStatus::tryFrom($from)?->isUnresolved() ?? false);
+    }
+
+    /**
      * The billed quantity converted to the item's base UOM (CLAUDE.md rule 5):
      * `quantity` is stored as printed, e.g. 60 cartons. Null while the item is
      * unknown or it has no conversion for this unit.

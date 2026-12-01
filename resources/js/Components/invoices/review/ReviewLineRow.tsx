@@ -31,7 +31,7 @@ export function ReviewLineRow({
     const t = useTranslate();
     const uomLabel = useUomLabel();
     const decided = isDecided(status);
-    const unconfirmed = isUnconfirmed(line.status as LineStatus);
+    const unconfirmed = isUnconfirmed(line.status as LineStatus) || line.needs_confirmation;
     const factor = line.evidence?.uom_factor;
     const baseUom = line.evidence?.uom_to;
 

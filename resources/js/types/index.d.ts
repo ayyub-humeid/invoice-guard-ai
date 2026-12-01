@@ -78,6 +78,8 @@ export interface LineEvidence {
 export interface ReviewLine extends InvoiceLine {
     evidence: LineEvidence | null;
     receiving_status: ReceivingStatus;
+    /** Held before its item was confirmed: it must be confirmed before approval. */
+    needs_confirmation: boolean;
 }
 
 export type BatchStatus = 'open' | 'under_review' | 'closed' | 'archived';

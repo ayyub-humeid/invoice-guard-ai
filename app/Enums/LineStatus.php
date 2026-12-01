@@ -45,6 +45,12 @@ enum LineStatus: string
         ], true);
     }
 
+    /** The item or unit is not resolved yet, so the line cannot be approved. */
+    public function isUnresolved(): bool
+    {
+        return in_array($this, [self::Pending, self::ReviewNeeded, self::NotFound, self::UomMismatch], true);
+    }
+
     /** Parked by a human: neither decided nor an open exception. */
     public function isHeld(): bool
     {

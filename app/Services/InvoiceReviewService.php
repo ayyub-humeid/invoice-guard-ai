@@ -22,6 +22,8 @@ class InvoiceReviewService
             ...$line->toArray(),
             'evidence'         => $this->evidence($line, $invoice),
             'receiving_status' => $this->receiving->lineReceivingStatus($line),
+            // A line held before its item was confirmed still needs that confirmation.
+            'needs_confirmation' => $line->heldWhileUnresolved(),
         ]);
     }
 

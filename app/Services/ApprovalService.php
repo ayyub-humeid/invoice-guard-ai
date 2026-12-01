@@ -31,14 +31,6 @@ class ApprovalService
         LineStatus::Held,
     ];
 
-    /** Statuses that must be resolved before a decision can be made. */
-    private const UNRESOLVED = [
-        LineStatus::Pending,
-        LineStatus::ReviewNeeded,
-        LineStatus::NotFound,
-        LineStatus::UomMismatch,
-    ];
-
     public function approveLine(InvoiceLine $line, User $actor, ?string $reason = null): InvoiceLine
     {
         if ($line->status === LineStatus::Approved) {
@@ -143,7 +135,7 @@ class ApprovalService
 
     private function guardResolved(InvoiceLine $line): void
     {
-        if (in_array($line->status, self::UNRESOLVED, true)) {
+        if ($line->status->isUnresolved() || $line->heldWhileUnresolved()) {
             throw new DomainException(
                 __('app.errors.line_unresolved', $this->context($line))
             );
