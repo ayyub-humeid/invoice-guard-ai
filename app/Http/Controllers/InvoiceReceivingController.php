@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\OverReceiptException;
 use App\Http\Requests\Invoice\ReceiveGoodsRequest;
 use App\Models\Invoice;
 use App\Services\InventoryService;
@@ -28,11 +29,16 @@ class InvoiceReceivingController extends Controller
                 lines: $request->validated('lines'),
                 receivedAt: $request->receivedAt(),
                 note: $request->validated('note'),
+                idempotencyKey: $request->validated('idempotency_key'),
+                confirmOver: $request->boolean('confirm_over'),
             );
 
             $this->inventory->invalidate();
 
             return redirect()->back()->with('success', __('app.invoices.receiving.posted'));
+        } catch (OverReceiptException $e) {
+            // A separate key, so the screen can offer to confirm the extra quantity.
+            return redirect()->back()->withErrors(['over_receipt' => $e->getMessage()]);
         } catch (DomainException $e) {
             return redirect()->back()->withErrors(['receiving' => $e->getMessage()]);
         }

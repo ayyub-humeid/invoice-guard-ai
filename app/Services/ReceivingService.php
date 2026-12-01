@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Enums\LineStatus;
+use App\Exceptions\OverReceiptException;
 use App\Models\GoodsReceived;
 use App\Models\GoodsReceivedLine;
 use App\Models\Invoice;
@@ -11,6 +13,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use DomainException;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -18,21 +21,38 @@ use Illuminate\Support\Facades\DB;
  *
  * The ONLY path that posts to stock_movements. A receipt is one goods_received
  * header plus one goods_received_line per invoice line delivered. Accepted
- * base units (accepted_qty * factor) are posted to stock. Damaged units are
- * recorded on the receipt but never enter stock.
+ * base units are posted to stock. Damaged units are recorded on the receipt but
+ * never enter stock.
  *
- * All or nothing: if any line is missing a UOM factor the whole receipt is
- * refused — we do not guess, and we do not post partially (CLAUDE.md rule 8).
+ * Quantities are entered as whole units of the invoice line (60 carton) plus
+ * loose base units (7 bottle), so the base quantity is exact.
  *
- * Idempotent: stock_movements has a UNIQUE (source_type, source_id) index
- * keyed to the goods_received_line id. A double-submit becomes a no-op at the
- * DB level and is caught here.
+ * Safeguards, because the ledger is append-only:
+ *   - only lines with a confirmed item can be received
+ *   - a form submitted twice posts once (idempotency key)
+ *   - receiving more than invoiced needs explicit confirmation
+ *
+ * All or nothing: if any line is refused the whole receipt is refused — we do
+ * not guess, and we do not post partially (CLAUDE.md rule 8).
  */
 class ReceivingService
 {
+    /** Line statuses whose item is confirmed and whose goods may enter stock. */
+    private const RECEIVABLE = [
+        LineStatus::Matched,
+        LineStatus::PriceMismatch,
+        LineStatus::NoContract,
+        LineStatus::Approved,
+    ];
+
+    /** Half of the smallest quantity the ledger can store. */
+    private const TOLERANCE = 0.00005;
+
     /**
-     * @param  array<int,array{invoice_line_id:int, received_qty:float|int, damaged_qty?:float|int, note?:?string}>  $lines
-     * @throws DomainException on a bad payload (unknown line, missing factor, …)
+     * @param  array<int,array{invoice_line_id:int, received_qty:float|int, received_loose?:float|int|null, damaged_qty?:float|int|null, damaged_loose?:float|int|null, note?:?string}>  $lines
+     * @param  string|null  $idempotencyKey  repeating a key returns the first receipt and posts nothing
+     * @throws OverReceiptException when more than invoiced is received without confirmation
+     * @throws DomainException on a bad payload (unknown line, unconfirmed item, missing factor, …)
      */
     public function receive(
         Invoice $invoice,
@@ -40,22 +60,57 @@ class ReceivingService
         array $lines,
         ?Carbon $receivedAt = null,
         ?string $note = null,
+        ?string $idempotencyKey = null,
+        bool $confirmOver = false,
     ): GoodsReceived {
         if (empty($lines)) {
             throw new DomainException(__('app.errors.receipt_empty'));
         }
 
-        // Validate and resolve everything before writing anything.
-        $prepared = $this->prepare($invoice, $lines);
+        $lineIds = array_map(fn (array $row) => (int) $row['invoice_line_id'], $lines);
 
-        return DB::transaction(function () use ($invoice, $actor, $prepared, $receivedAt, $note): GoodsReceived {
+        if (count($lineIds) !== count(array_unique($lineIds))) {
+            throw new DomainException(__('app.errors.receipt_duplicate_line'));
+        }
+
+        return DB::transaction(function () use ($invoice, $actor, $lines, $lineIds, $receivedAt, $note, $idempotencyKey, $confirmOver): GoodsReceived {
+            // Lines first, then the invoice: the same order line decisions lock in.
+            $invoiceLines = $invoice->lines()->whereIn('id', $lineIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $invoice->newQuery()->whereKey($invoice->getKey())->lockForUpdate()->first();
+
+            if ($idempotencyKey !== null) {
+                $existing = GoodsReceived::where('idempotency_key', $idempotencyKey)->first();
+
+                if ($existing !== null) {
+                    if ((int) $existing->invoice_id !== (int) $invoice->getKey()) {
+                        throw new DomainException(__('app.errors.receipt_key_reused'));
+                    }
+
+                    return $existing;
+                }
+            }
+
+            if ($invoiceLines->count() !== count($lineIds)) {
+                throw new DomainException(__('app.errors.receipt_foreign_lines'));
+            }
+
+            $invoiceLines->load('item');
+
+            // Validate and resolve everything before writing anything.
+            $prepared = $this->prepare($invoiceLines, $lines);
+
+            if (! $confirmOver) {
+                $this->guardOverReceipt($prepared);
+            }
+
             $grn = GoodsReceived::create([
-                'invoice_id'  => $invoice->id,
-                'vendor_id'   => $invoice->vendor_id,
-                'received_at' => $receivedAt ?? now(),
-                'received_by' => $actor->id,
-                'note'        => $note,
-                'created_at'  => now(),
+                'invoice_id'      => $invoice->id,
+                'vendor_id'       => $invoice->vendor_id,
+                'received_at'     => $receivedAt ?? now(),
+                'received_by'     => $actor->id,
+                'note'            => $note,
+                'idempotency_key' => $idempotencyKey,
+                'created_at'      => now(),
             ]);
 
             $perLine = [];
@@ -65,16 +120,19 @@ class ReceivingService
                     'invoice_line_id' => $row['invoice_line_id'],
                     'item_id'         => $row['item_id'],
                     'received_qty'    => $row['received_qty'],
+                    'received_loose'  => $row['received_loose'],
                     'damaged_qty'     => $row['damaged_qty'],
+                    'damaged_loose'   => $row['damaged_loose'],
                     'accepted_qty'    => $row['accepted_qty'],
                     'uom'             => $row['uom'],
                     'factor'          => $row['factor'],
+                    'received_base'   => $row['received_base'],
                     'accepted_base'   => $row['accepted_base'],
-                    'note'            => $row['note'] ?? null,
+                    'note'            => $row['note'],
                     'created_at'      => now(),
                 ]);
 
-                if ((float) $row['accepted_base'] > 0) {
+                if ($row['accepted_base'] > 0) {
                     try {
                         StockMovement::create([
                             'item_id'     => $row['item_id'],
@@ -83,6 +141,7 @@ class ReceivingService
                             'source_type' => 'grn_line',
                             'source_id'   => $grnLine->id,
                             'unit_cost'   => $row['unit_cost'],
+                            'total_cost'  => $row['total_cost'],
                             'occurred_at' => $receivedAt ?? now(),
                             'created_by'  => $actor->id,
                             'created_at'  => now(),
@@ -96,10 +155,11 @@ class ReceivingService
 
                 $perLine[] = [
                     'invoice_line_id' => $row['invoice_line_id'],
-                    'received_qty'    => (float) $row['received_qty'],
-                    'damaged_qty'     => (float) $row['damaged_qty'],
-                    'accepted_qty'    => (float) $row['accepted_qty'],
-                    'accepted_base'   => (float) $row['accepted_base'],
+                    'received_qty'    => $row['received_qty'],
+                    'received_loose'  => $row['received_loose'],
+                    'damaged_qty'     => $row['damaged_qty'],
+                    'damaged_loose'   => $row['damaged_loose'],
+                    'accepted_base'   => $row['accepted_base'],
                 ];
             }
 
@@ -108,7 +168,7 @@ class ReceivingService
                 'event_type'  => 'goods_received_posted',
                 'from_status' => $invoice->status->value,
                 'to_status'   => $invoice->status->value,
-                'metadata'    => ['grn_id' => $grn->id, 'lines' => $perLine],
+                'metadata'    => ['grn_id' => $grn->id, 'over_confirmed' => $confirmOver, 'lines' => $perLine],
                 'created_at'  => now(),
             ]);
 
@@ -118,20 +178,28 @@ class ReceivingService
 
     /**
      * Derived per-line receiving status. There is no stored column.
+     * Compared in base units, so loose units count exactly.
      *
      * @return 'not_received'|'partial'|'complete'|'over'
      */
     public function lineReceivingStatus(InvoiceLine $line): string
     {
-        $received = (float) GoodsReceivedLine::where('invoice_line_id', $line->id)
-            ->sum(DB::raw('received_qty'));
-        $invoiced = (float) $line->quantity;
+        $totals = GoodsReceivedLine::where('invoice_line_id', $line->id)
+            ->selectRaw('SUM(received_base) AS received, MAX(factor) AS factor')
+            ->first();
+
+        $received = (float) $totals?->received;
+
+        if ($received <= 0) {
+            return 'not_received';
+        }
+
+        $invoiced = (float) $line->quantity * (float) $totals->factor;
 
         return match (true) {
-            $received <= 0           => 'not_received',
-            $received < $invoiced    => 'partial',
-            $received == $invoiced   => 'complete',
-            default                  => 'over',
+            abs($received - $invoiced) < self::TOLERANCE => 'complete',
+            $received < $invoiced                        => 'partial',
+            default                                      => 'over',
         };
     }
 
@@ -139,32 +207,23 @@ class ReceivingService
      * Validate the payload end-to-end and resolve UOM factors. Returns rows
      * ready to insert. Throws before any write happens on the first problem.
      *
+     * @param  Collection<int,InvoiceLine>  $invoiceLines  keyed by id
      * @return list<array<string,mixed>>
      */
-    private function prepare(Invoice $invoice, array $lines): array
+    private function prepare(Collection $invoiceLines, array $lines): array
     {
-        $invoiceLineIds = collect($lines)->pluck('invoice_line_id')->map('intval')->all();
-
-        $invoiceLines = $invoice->lines()->with('item')->whereIn('id', $invoiceLineIds)->get()->keyBy('id');
-
-        if ($invoiceLines->count() !== count(array_unique($invoiceLineIds))) {
-            throw new DomainException(__('app.errors.receipt_foreign_lines'));
-        }
-
         $out = [];
 
         foreach ($lines as $row) {
-            $lineId   = (int) $row['invoice_line_id'];
-            $received = (float) ($row['received_qty'] ?? 0);
-            $damaged  = (float) ($row['damaged_qty']  ?? 0);
-            $accepted = $received - $damaged;
+            $lineId = (int) $row['invoice_line_id'];
 
-            if ($received < 0 || $damaged < 0) {
+            $received      = (float) ($row['received_qty'] ?? 0);
+            $receivedLoose = (float) ($row['received_loose'] ?? 0);
+            $damaged       = (float) ($row['damaged_qty'] ?? 0);
+            $damagedLoose  = (float) ($row['damaged_loose'] ?? 0);
+
+            if (min($received, $receivedLoose, $damaged, $damagedLoose) < 0) {
                 throw new DomainException(__('app.errors.receipt_negative', ['line' => $lineId]));
-            }
-
-            if ($damaged > $received) {
-                throw new DomainException(__('app.errors.receipt_damaged', ['line' => $lineId, 'damaged' => $damaged, 'received' => $received]));
             }
 
             /** @var InvoiceLine $invLine */
@@ -173,6 +232,13 @@ class ReceivingService
 
             if ($item === null) {
                 throw new DomainException(__('app.errors.receipt_unresolved', ['line' => $lineId]));
+            }
+
+            if (! in_array($invLine->status, self::RECEIVABLE, true)) {
+                throw new DomainException(__('app.errors.receipt_status', [
+                    'line'   => $lineId,
+                    'status' => __("app.review.line_status_labels.{$invLine->status->value}"),
+                ]));
             }
 
             $uom    = $invLine->uom;
@@ -184,22 +250,71 @@ class ReceivingService
                 );
             }
 
+            // A pack is counted whole; a part of it is entered as loose base units.
+            if ($factor > 1 && (floor($received) !== $received || floor($damaged) !== $damaged)) {
+                throw new DomainException(__('app.errors.receipt_whole_units', ['line' => $lineId]));
+            }
+
+            $receivedBase = round($received * $factor + $receivedLoose, 4);
+            $damagedBase  = round($damaged * $factor + $damagedLoose, 4);
+
+            if ($damagedBase - $receivedBase > self::TOLERANCE) {
+                throw new DomainException(__('app.errors.receipt_damaged', [
+                    'line'     => $lineId,
+                    'damaged'  => $damagedBase,
+                    'received' => $receivedBase,
+                ]));
+            }
+
+            $acceptedBase = round($receivedBase - $damagedBase, 4);
+
             $out[] = [
                 'invoice_line_id' => $lineId,
                 'item_id'         => $item->id,
                 'received_qty'    => $received,
+                'received_loose'  => $receivedLoose,
                 'damaged_qty'     => $damaged,
-                'accepted_qty'    => $accepted,
+                'damaged_loose'   => $damagedLoose,
+                'accepted_qty'    => round($acceptedBase / $factor, 4),
                 'uom'             => $uom,
                 'base_uom'        => $item->base_uom,
                 'factor'          => $factor,
-                'accepted_base'   => $accepted * $factor,
-                // What the vendor charged, per base unit.
+                'received_base'   => $receivedBase,
+                'accepted_base'   => $acceptedBase,
+                'invoiced_base'   => round((float) $invLine->quantity * $factor, 4),
+                // What the vendor charged: exact for the movement, and per base unit for reference.
+                'total_cost'      => (int) round($invLine->billed_price * $acceptedBase / $factor),
                 'unit_cost'       => (int) round($invLine->billed_price / $factor),
                 'note'            => $row['note'] ?? null,
             ];
         }
 
+        if (array_sum(array_column($out, 'received_base')) <= 0) {
+            throw new DomainException(__('app.errors.receipt_empty'));
+        }
+
         return $out;
+    }
+
+    /** @param list<array<string,mixed>> $prepared */
+    private function guardOverReceipt(array $prepared): void
+    {
+        $before = GoodsReceivedLine::whereIn('invoice_line_id', array_column($prepared, 'invoice_line_id'))
+            ->groupBy('invoice_line_id')
+            ->selectRaw('invoice_line_id, SUM(received_base) AS received')
+            ->pluck('received', 'invoice_line_id');
+
+        foreach ($prepared as $row) {
+            $total = (float) ($before[$row['invoice_line_id']] ?? 0) + $row['received_base'];
+
+            if ($row['received_base'] > 0 && $total - $row['invoiced_base'] > self::TOLERANCE) {
+                throw new OverReceiptException(__('app.errors.receipt_over', [
+                    'line'     => $row['invoice_line_id'],
+                    'total'    => round($total, 4),
+                    'invoiced' => $row['invoiced_base'],
+                    'uom'      => __("app.uom.{$row['base_uom']}"),
+                ]));
+            }
+        }
     }
 }

@@ -18,10 +18,15 @@ class ReceiveGoodsRequest extends FormRequest
             'received_at'             => ['nullable', 'date'],
             'note'                    => ['nullable', 'string', 'max:1000'],
             'lines'                   => ['required', 'array', 'min:1'],
-            'lines.*.invoice_line_id' => ['required', 'integer'],
-            'lines.*.received_qty'    => ['required', 'numeric', 'min:0'],
-            'lines.*.damaged_qty'     => ['nullable', 'numeric', 'min:0'],
+            'lines.*.invoice_line_id' => ['required', 'integer', 'distinct'],
+            'lines.*.received_qty'    => ['required', 'numeric', 'min:0', 'max:9999999'],
+            'lines.*.received_loose'  => ['nullable', 'numeric', 'min:0', 'max:9999999'],
+            'lines.*.damaged_qty'     => ['nullable', 'numeric', 'min:0', 'max:9999999'],
+            'lines.*.damaged_loose'   => ['nullable', 'numeric', 'min:0', 'max:9999999'],
             'lines.*.note'            => ['nullable', 'string', 'max:500'],
+            // One key per opened form, so a double submit posts once.
+            'idempotency_key'         => ['required', 'uuid'],
+            'confirm_over'            => ['nullable', 'boolean'],
         ];
     }
 
