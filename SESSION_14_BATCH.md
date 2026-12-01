@@ -88,6 +88,19 @@ ALTER TABLE invoices
 
 `batches.*` and `batch.status_labels.*` keys added to en/ar.
 
+## Postponed into this session (noted 2026-12-01)
+
+1. **VAT is missing from invoice totals.** Totals are the sum of the lines
+   (3,440.00 shown against 3,990.40 on the paper sample).
+2. **A wrongly flagged duplicate cannot be cleared.** The only way out is to
+   delete the invoice; it needs a "not a duplicate" action.
+3. **The receiving and inventory buttons on the review page are broken.**
+   Receiving has only a POST route and the inventory pages do not exist.
+4. **A failed extraction retry may duplicate lines.** `ProcessInvoiceJob`
+   retries from `extracting`, and `InvoiceExtractionService::extract()`
+   creates lines outside a transaction (found by reading the code, not
+   reproduced).
+
 ## Accept
 
 - Users can upload invoices into a named batch.

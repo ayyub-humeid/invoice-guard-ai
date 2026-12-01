@@ -6,6 +6,7 @@ use App\Enums\LineStatus;
 use App\Models\Contract;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -29,7 +30,8 @@ use Illuminate\Support\Facades\Log;
  *
  * Unconfirmed lines (review_needed, not_found) are SKIPPED.
  * Lines with a human decision (approved, rejected, held) are also skipped.
- * Confirming an item, or changing its unit conversions, re-runs this check.
+ * Confirming an item, changing its unit conversions, or changing a vendor's
+ * contracts re-runs this check.
  *
  * Stored on the line:
  *   resolved_price  contract price per base unit
@@ -97,7 +99,15 @@ class PriceValidationService
             return null;
         }
 
-        return DB::transaction(function () use ($line): LineStatus {
+        return DB::transaction(function () use ($line): ?LineStatus {
+            // Locked re-read: a decision made since the line was loaded must not be overwritten.
+            $current = InvoiceLine::query()->lockForUpdate()->find($line->getKey());
+
+            if ($current === null || ! in_array($current->status, self::PRICEABLE, true)) {
+                return null;
+            }
+
+            $line->setRawAttributes($current->getAttributes(), true);
             $line->load('item'); // the item may have just changed
 
             $invoice = $line->invoice;
@@ -121,9 +131,23 @@ class PriceValidationService
     /** Re-check every undecided line of an item, e.g. after its unit conversions change. */
     public function revalidateItem(int $itemId): void
     {
-        InvoiceLine::query()
+        $this->revalidate(InvoiceLine::query()->where('item_id', $itemId));
+    }
+
+    /** Re-check every undecided line of a vendor, e.g. after its contracts change. */
+    public function revalidateVendor(int $vendorId): void
+    {
+        $this->revalidate(InvoiceLine::query()->whereHas(
+            'invoice',
+            fn (Builder $invoice) => $invoice->where('vendor_id', $vendorId),
+        ));
+    }
+
+    private function revalidate(Builder $lines): void
+    {
+        $lines
             ->with('invoice')
-            ->where('item_id', $itemId)
+            ->whereNotNull('item_id')
             ->whereIn('status', array_map(fn (LineStatus $s) => $s->value, self::PRICEABLE))
             ->chunkById(100, function ($lines): void {
                 foreach ($lines as $line) {

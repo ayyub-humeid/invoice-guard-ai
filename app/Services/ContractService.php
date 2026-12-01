@@ -12,6 +12,7 @@ class ContractService
 {
     public function __construct(
         private readonly ContractPriceResolver $resolver,
+        private readonly PriceValidationService $prices,
     ) {
     }
 
@@ -40,7 +41,7 @@ class ContractService
             return $contract->load('lines.tiers', 'vendor');
         });
 
-        $this->resolver->invalidate($contract->vendor_id);
+        $this->applyPriceChange($contract->vendor_id);
 
         return $contract;
     }
@@ -73,7 +74,7 @@ class ContractService
             return $contract->load('lines.tiers', 'vendor');
         });
 
-        $this->resolver->invalidate($contract->vendor_id);
+        $this->applyPriceChange($contract->vendor_id);
 
         return $contract;
     }
@@ -89,9 +90,16 @@ class ContractService
             return $contract->delete();
         });
 
-        $this->resolver->invalidate($vendorId);
+        $this->applyPriceChange($vendorId);
 
         return $deleted;
+    }
+
+    /** After the contract is committed: drop cached prices, then re-check waiting lines. */
+    private function applyPriceChange(int $vendorId): void
+    {
+        $this->resolver->invalidate($vendorId);
+        $this->prices->revalidateVendor($vendorId);
     }
 
     /**
