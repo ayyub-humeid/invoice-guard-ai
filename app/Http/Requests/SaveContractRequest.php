@@ -5,6 +5,8 @@ namespace App\Http\Requests;
 use App\Models\Item;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Unique;
 
 class SaveContractRequest extends FormRequest
 {
@@ -24,7 +26,7 @@ class SaveContractRequest extends FormRequest
     public function rules(): array
     {
         $rules = [
-            'contract_number' => 'required|string|max:255',
+            'contract_number' => ['required', 'string', 'max:255', $this->uniqueNumberPerVendor()],
             'valid_from'      => 'required|date',
             'valid_to'        => 'nullable|date|after_or_equal:valid_from',
             'currency'        => 'nullable|string|max:10',
@@ -47,6 +49,17 @@ class SaveContractRequest extends FormRequest
         }
 
         return $rules;
+    }
+
+    /** A number is used once per vendor, inactive contracts included. */
+    private function uniqueNumberPerVendor(): Unique
+    {
+        $contract = $this->route('contract');
+        $vendorId = $contract?->vendor_id ?? $this->input('vendor_id');
+
+        return Rule::unique('contracts', 'contract_number')
+            ->where('vendor_id', is_numeric($vendorId) ? (int) $vendorId : 0)
+            ->ignore($contract?->id);
     }
 
     /**

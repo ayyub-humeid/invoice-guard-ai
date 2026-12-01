@@ -22,7 +22,9 @@ class ContractService
     public function createContract(array $data): Contract
     {
         $contract = DB::transaction(function () use ($data) {
-            $this->validateDateOverlap($data['vendor_id'], $data['valid_from'], $data['valid_to'] ?? null);
+            if (($data['status'] ?? 'active') === 'active') {
+                $this->validateDateOverlap($data['vendor_id'], $data['valid_from'], $data['valid_to'] ?? null);
+            }
 
             $contract = Contract::create([
                 'vendor_id'       => $data['vendor_id'],
@@ -52,9 +54,10 @@ class ContractService
     public function updateContract(Contract $contract, array $data): Contract
     {
         $contract = DB::transaction(function () use ($contract, $data) {
-            if (isset($data['valid_from']) || isset($data['valid_to'])) {
-                $validFrom = $data['valid_from'] ?? $contract->valid_from;
-                $validTo = array_key_exists('valid_to', $data) ? $data['valid_to'] : $contract->valid_to;
+            // Checked on every save that leaves the contract active, so reactivating is checked too.
+            if (($data['status'] ?? $contract->status) === 'active') {
+                $validFrom = $data['valid_from'] ?? $contract->valid_from->toDateString();
+                $validTo = array_key_exists('valid_to', $data) ? $data['valid_to'] : $contract->valid_to?->toDateString();
                 $this->validateDateOverlap($contract->vendor_id, $validFrom, $validTo, $contract->id);
             }
 
@@ -135,11 +138,12 @@ class ContractService
     }
 
     /**
-     * Validate that the contract dates do not overlap with existing contracts for this vendor.
+     * Validate that the contract dates do not overlap another active contract of this vendor.
+     * Inactive contracts set no price, so their dates are free.
      */
     protected function validateDateOverlap(int $vendorId, string $validFrom, ?string $validTo, ?int $excludeContractId = null): void
     {
-        $query = Contract::where('vendor_id', $vendorId);
+        $query = Contract::where('vendor_id', $vendorId)->where('status', 'active');
         
         if ($excludeContractId) {
             $query->where('id', '!=', $excludeContractId);

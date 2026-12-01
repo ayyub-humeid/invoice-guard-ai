@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\VendorRequest;
 use App\Models\Vendor;
 use App\Services\VendorService;
+use DomainException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Illuminate\Http\RedirectResponse;
@@ -43,7 +44,11 @@ class VendorController extends Controller
 
     public function destroy(Vendor $vendor): RedirectResponse
     {
-        $this->vendorService->delete($vendor);
+        try {
+            $this->vendorService->delete($vendor);
+        } catch (DomainException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
 
         return redirect()->back()->with('success', __('app.vendors.deleted'));
     }

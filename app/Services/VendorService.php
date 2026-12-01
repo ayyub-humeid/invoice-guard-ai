@@ -2,8 +2,11 @@
 
 namespace App\Services;
 
+use App\Models\GoodsReceived;
 use App\Models\Vendor;
+use DomainException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 
 class VendorService
 {
@@ -34,8 +37,30 @@ class VendorService
         return $vendor;
     }
 
+    /**
+     * Only an unused vendor can be deleted: the database would otherwise delete
+     * its contracts and remove it from its invoices.
+     *
+     * @throws DomainException if the vendor has contracts, invoices or goods received
+     */
     public function delete(Vendor $vendor): void
     {
-        $vendor->delete();
+        DB::transaction(function () use ($vendor): void {
+            // The row lock holds back new references until the delete commits.
+            Vendor::query()->whereKey($vendor->getKey())->lockForUpdate()->first();
+
+            $contracts = $vendor->contracts()->count();
+            $invoices  = $vendor->invoices()->count();
+
+            if ($contracts > 0 || $invoices > 0 || GoodsReceived::where('vendor_id', $vendor->getKey())->exists()) {
+                throw new DomainException(__('app.errors.vendor_in_use', [
+                    'vendor'    => $vendor->name,
+                    'contracts' => $contracts,
+                    'invoices'  => $invoices,
+                ]));
+            }
+
+            $vendor->delete();
+        });
     }
 }
