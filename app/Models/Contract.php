@@ -26,6 +26,14 @@ class Contract extends Model
         'valid_to'   => 'date:Y-m-d',
     ];
 
+    /** Contracts that can set a price on this date: marked active and inside their validity. */
+    public function scopeActiveOn(Builder $query, string $date): void
+    {
+        $query->where('status', 'active')
+            ->where('valid_from', '<=', $date)
+            ->where(fn (Builder $q) => $q->whereNull('valid_to')->orWhere('valid_to', '>=', $date));
+    }
+
     public function vendor(): BelongsTo
     {
         return $this->belongsTo(Vendor::class);

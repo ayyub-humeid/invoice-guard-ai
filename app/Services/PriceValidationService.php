@@ -248,11 +248,7 @@ class PriceValidationService
             return 'no_contract';
         }
 
-        $active = $contracts->where('valid_from', '<=', $dateString)
-            ->where(fn ($q) => $q->whereNull('valid_to')->orWhere('valid_to', '>=', $dateString))
-            ->exists();
-
-        return $active ? 'no_contract' : 'no_active_contract';
+        return $contracts->activeOn($dateString)->exists() ? 'no_contract' : 'no_active_contract';
     }
 
     /**

@@ -89,10 +89,7 @@ class ContractPriceResolver
         return Cache::remember($cacheKey, self::CACHE_TTL, function () use ($vendorId, $itemId, $dateString): ?array {
             // Step 1: active contract for this vendor on the invoice date.
             $contract = Contract::where('vendor_id', $vendorId)
-                ->where('valid_from', '<=', $dateString)
-                ->where(function ($q) use ($dateString) {
-                    $q->whereNull('valid_to')->orWhere('valid_to', '>=', $dateString);
-                })
+                ->activeOn($dateString)
                 ->orderByDesc('valid_from')
                 ->first();
 
