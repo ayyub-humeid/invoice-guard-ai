@@ -184,6 +184,10 @@ export default function ContractShow({ contract, items }: Props) {
                         </Button>
                     </div>
 
+                    <p role="note" className="rounded-md border border-warning/30 bg-warning-bg px-3 py-2 text-sm text-primary">
+                        {t('contracts.vat_note')}
+                    </p>
+
                     {form.data.lines.map((line, lineIndex) => (
                         <div key={lineIndex} className="p-4 border border-border/50 rounded-lg bg-surface/50 space-y-4">
                             <div className="flex items-start justify-between gap-4">
