@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ItemRequest;
 use App\Models\Item;
 use App\Services\ItemService;
+use DomainException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Illuminate\Http\RedirectResponse;
@@ -43,7 +44,11 @@ class ItemController extends Controller
 
     public function destroy(Item $item): RedirectResponse
     {
-        $this->itemService->delete($item);
+        try {
+            $this->itemService->delete($item);
+        } catch (DomainException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
 
         return redirect()->back()->with('success', __('app.items.deleted'));
     }

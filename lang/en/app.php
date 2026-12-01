@@ -197,7 +197,8 @@ return [
         'google_failed' => 'Google sign-in failed. Please try again.',
         'invoice_posted_to_stock' => 'This invoice has goods received against it and cannot be deleted. Reject its lines instead.',
         'duplicate_tier' => 'Line :line has two tiers with the same minimum quantity (:qty). Each quantity must appear once.',
-        'invalid_price_uom' => 'Line :line: item \':item\' has no conversion for this price unit. Add it to the item first.',
+        'item_in_use' => 'Item ":item" cannot be deleted. It is used by :contracts contract line(s) and :invoices invoice line(s), or has stock records.',
+        'invalid_price_uom' =>'Line :line: item \':item\' has no conversion for this price unit. Add it to the item first.',
     ],
 
     'request_failed' => 'The request failed. Please try again.',

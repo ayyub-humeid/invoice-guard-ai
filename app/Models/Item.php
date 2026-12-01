@@ -27,9 +27,10 @@ class Item extends Model
         'uom_conversions' => 'array',
     ];
 
-    public function contracts(): HasMany
+    /** An item reaches its contracts through their lines. */
+    public function contractLines(): HasMany
     {
-        return $this->hasMany(Contract::class);
+        return $this->hasMany(ContractLine::class);
     }
 
     public function aliases(): HasMany

@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Models\Item;
+use DomainException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 class ItemService
 {
@@ -45,8 +47,30 @@ class ItemService
         return $item;
     }
 
+    /**
+     * Only an unused item can be deleted: the database would otherwise delete its
+     * contract lines and unlink its invoice lines.
+     *
+     * @throws DomainException if the item is on a contract, an invoice or the stock ledger
+     */
     public function delete(Item $item): void
     {
-        $item->delete();
+        DB::transaction(function () use ($item): void {
+            // The row lock holds back new references until the delete commits.
+            Item::query()->whereKey($item->getKey())->lockForUpdate()->first();
+
+            $contracts = $item->contractLines()->count();
+            $invoices  = $item->invoiceLines()->count();
+
+            if ($contracts > 0 || $invoices > 0 || $item->stockMovements()->exists()) {
+                throw new DomainException(__('app.errors.item_in_use', [
+                    'item'      => $item->name,
+                    'contracts' => $contracts,
+                    'invoices'  => $invoices,
+                ]));
+            }
+
+            $item->delete();
+        });
     }
 }
