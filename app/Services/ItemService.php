@@ -2,11 +2,13 @@
 
 namespace App\Services;
 
+use App\Models\GoodsReceivedLine;
 use App\Models\Item;
 use DomainException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class ItemService
 {
@@ -40,11 +42,60 @@ class ItemService
         return Item::create($data);
     }
 
+    /** @throws ValidationException if a unit that contracts or stock rely on would change */
     public function update(Item $item, array $data): Item
     {
-        $item->update($data);
+        DB::transaction(function () use ($item, $data): void {
+            // The row lock holds back new references until the change commits.
+            Item::query()->whereKey($item->getKey())->lockForUpdate()->first();
+
+            $this->guardUnitsInUse($item, $data);
+
+            $item->update($data);
+        });
 
         return $item;
+    }
+
+    /**
+     * Contract prices and stock quantities are expressed in these units, so
+     * changing them would silently change what existing numbers mean. Adding a
+     * conversion is always allowed.
+     */
+    private function guardUnitsInUse(Item $item, array $data): void
+    {
+        if (! $item->contractLines()->exists() && ! $item->stockMovements()->exists()) {
+            return;
+        }
+
+        $base = strtolower($item->base_uom);
+
+        if (isset($data['base_uom']) && strtolower($data['base_uom']) !== $base) {
+            throw ValidationException::withMessages(['base_uom' => __('app.errors.base_uom_locked')]);
+        }
+
+        if (! array_key_exists('uom_conversions', $data)) {
+            return;
+        }
+
+        $used = $item->contractLines()->whereNotNull('price_uom')->pluck('price_uom')
+            ->merge(GoodsReceivedLine::where('item_id', $item->getKey())->distinct()->pluck('uom'))
+            ->map(fn (string $uom) => strtolower(trim($uom)))
+            ->unique()
+            ->reject($base);
+
+        $changed = (new Item(['base_uom' => $item->base_uom, 'uom_conversions' => $data['uom_conversions']]));
+
+        foreach ($used as $uom) {
+            $before = $item->toBaseUnits(1.0, $uom);
+            $after  = $changed->toBaseUnits(1.0, $uom);
+
+            if ($before !== null && ($after === null || abs($after - $before) > 0.000001)) {
+                throw ValidationException::withMessages([
+                    'uom_conversions' => __('app.errors.conversion_locked', ['uom' => __("app.uom.{$uom}")]),
+                ]);
+            }
+        }
     }
 
     /**

@@ -5,6 +5,7 @@ namespace App\Observers;
 use App\Jobs\GenerateItemEmbeddingJob;
 use App\Models\Item;
 use App\Services\PriceValidationService;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Keeps items.embedding in sync with items.name.
@@ -27,7 +28,8 @@ class ItemObserver
 
         // New or changed conversions can make waiting lines comparable, or change their result.
         if ($item->wasChanged(['base_uom', 'uom_conversions'])) {
-            app(PriceValidationService::class)->revalidateItem($item->id);
+            // After commit: re-pricing locks lines, which must not happen while the item row is locked.
+            DB::afterCommit(fn () => app(PriceValidationService::class)->revalidateItem($item->id));
         }
     }
 
@@ -39,6 +41,6 @@ class ItemObserver
             return;
         }
 
-        GenerateItemEmbeddingJob::dispatch($item->id);
+        GenerateItemEmbeddingJob::dispatch($item->id)->afterCommit();
     }
 }
