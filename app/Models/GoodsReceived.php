@@ -59,6 +59,7 @@ class GoodsReceived extends Model
         'received_at',
         'received_by',
         'note',
+        'idempotency_key',
         'created_at',
     ];
 

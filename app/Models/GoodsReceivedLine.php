@@ -25,10 +25,13 @@ class GoodsReceivedLine extends Model
         'invoice_line_id',
         'item_id',
         'received_qty',
+        'received_loose',
         'damaged_qty',
+        'damaged_loose',
         'accepted_qty',
         'uom',
         'factor',
+        'received_base',
         'accepted_base',
         'note',
         'created_at',
@@ -40,6 +43,9 @@ class GoodsReceivedLine extends Model
         'accepted_qty'  => 'decimal:4',
         'factor'        => 'decimal:4',
         'accepted_base' => 'decimal:4',
+        'received_loose' => 'decimal:4',
+        'damaged_loose' => 'decimal:4',
+        'received_base' => 'decimal:4',
         'created_at'    => 'datetime',
     ];
 

@@ -26,6 +26,7 @@ class StockMovement extends Model
         'source_type',  // e.g. App\Models\GoodsReceived
         'source_id',
         'unit_cost',    // integer minor units per base UOM — CLAUDE.md convention
+        'total_cost',   // integer minor units for the whole movement, at the billed price
         'occurred_at',
         'created_by',
         'created_at',
@@ -33,6 +34,7 @@ class StockMovement extends Model
 
     protected $casts = [
         'qty_delta'   => 'decimal:4',
+        'total_cost'  => 'integer',
         'occurred_at' => 'datetime',
         'created_at'  => 'datetime',
     ];
