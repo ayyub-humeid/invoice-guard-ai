@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Models\GoodsReceivedLine;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +21,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // The stock ledger stores this alias, not the class name, in source_type.
+        Relation::morphMap(['grn_line' => GoodsReceivedLine::class]);
     }
 }
