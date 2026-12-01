@@ -14,6 +14,7 @@ class ContractLine extends Model
     protected $fillable = [
         'contract_id',
         'item_id',
+        'price_uom',       // unit the tier prices and quantities are agreed in; null = base unit
         'free_goods_rule',
         'notes',
     ];

@@ -27,7 +27,8 @@ class InvoiceLine extends Model
         'status',
         'mismatch_reason',
         'expected_price',  // integer minor units, nullable — contract price per billed unit
-        'resolved_price',  // integer minor units, nullable — contract price per item base unit
+        'resolved_price',  // integer minor units, nullable — contract price as agreed, per price_uom
+        'price_uom',       // unit of resolved_price; null = the item's base unit
         // (billed_price - expected price) x quantity, for the whole line.
         //   > 0  vendor OVER-billed (overcharge — flag red in the Review Center)
         //   < 0  vendor under-billed
@@ -69,7 +70,7 @@ class InvoiceLine extends Model
 
             $changed = $eventType !== null
                 || $from !== $to
-                || $this->isDirty(['item_id', 'resolved_price', 'variance_amount', 'mismatch_reason']);
+                || $this->isDirty(['item_id', 'resolved_price', 'price_uom', 'variance_amount', 'mismatch_reason']);
 
             $this->save();
 

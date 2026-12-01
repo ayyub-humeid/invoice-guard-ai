@@ -7,6 +7,7 @@ import { Select } from '@/Components/ui/Select';
 import { Plus, Trash2, ArrowLeft, Save } from 'lucide-react';
 import { formatAmount, toMinor } from '@/lib/money';
 import { useTranslate } from '@/lib/useTranslate';
+import { useUomLabel } from '@/lib/useUomLabel';
 import type { PageProps, Vendor, Item } from '@/types';
 
 interface FreeGoodsRule {
@@ -27,6 +28,7 @@ interface Contract {
     lines: {
         id: number;
         item_id: number;
+        price_uom: string | null;
         free_goods_rule: FreeGoodsRule | null;
         notes: string;
         item: Item;
@@ -36,7 +38,8 @@ interface Contract {
 
 /** What the inputs hold. Prices are typed in major units and converted on save. */
 type TierForm = { min_qty: string; price: string };
-type LineForm = { item_id: string; buy: string; get: string; notes: string; tiers: TierForm[] };
+/** An empty price_uom means the item's base unit. */
+type LineForm = { item_id: string; price_uom: string; buy: string; get: string; notes: string; tiers: TierForm[] };
 
 interface Props extends PageProps {
     contract: Contract;
@@ -45,6 +48,7 @@ interface Props extends PageProps {
 
 export default function ContractShow({ contract, items }: Props) {
     const t = useTranslate();
+    const uomLabel = useUomLabel();
 
     const form = useForm({
         contract_number: contract.contract_number,
@@ -54,6 +58,7 @@ export default function ContractShow({ contract, items }: Props) {
         notes: contract.notes ?? '',
         lines: contract.lines.map((line): LineForm => ({
             item_id: String(line.item_id),
+            price_uom: line.price_uom && line.price_uom !== line.item.base_uom.toLowerCase() ? line.price_uom : '',
             buy: String(line.free_goods_rule?.buy ?? ''),
             get: String(line.free_goods_rule?.get ?? ''),
             notes: line.notes ?? '',
@@ -77,8 +82,19 @@ export default function ContractShow({ contract, items }: Props) {
     const addLine = () =>
         setLines([
             ...form.data.lines,
-            { item_id: '', buy: '', get: '', notes: '', tiers: [{ min_qty: '0', price: '' }] },
+            { item_id: '', price_uom: '', buy: '', get: '', notes: '', tiers: [{ min_qty: '0', price: '' }] },
         ]);
+
+    /** The item's other units, plus the saved one so a removed conversion stays visible. */
+    const otherUnits = (line: LineForm) => {
+        const item = items.find((candidate) => String(candidate.id) === line.item_id);
+        const units = Object.keys(item?.uom_conversions ?? {}).filter((unit) => unit !== item?.base_uom.toLowerCase());
+
+        return line.price_uom && !units.includes(line.price_uom) ? [...units, line.price_uom] : units;
+    };
+
+    const priceUnit = (line: LineForm) =>
+        uomLabel(line.price_uom || items.find((item) => String(item.id) === line.item_id)?.base_uom);
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -171,13 +187,13 @@ export default function ContractShow({ contract, items }: Props) {
                     {form.data.lines.map((line, lineIndex) => (
                         <div key={lineIndex} className="p-4 border border-border/50 rounded-lg bg-surface/50 space-y-4">
                             <div className="flex items-start justify-between gap-4">
-                                <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-4">
                                     <div>
                                         <Label>{t('contracts.select_item')}</Label>
                                         <Select
                                             className="mt-1"
                                             value={line.item_id}
-                                            onChange={(e) => updateLine(lineIndex, { item_id: e.target.value })}
+                                            onChange={(e) => updateLine(lineIndex, { item_id: e.target.value, price_uom: '' })}
                                             required
                                         >
                                             <option value="">{t('contracts.select_item')}</option>
@@ -185,6 +201,23 @@ export default function ContractShow({ contract, items }: Props) {
                                                 <option key={item.id} value={item.id}>
                                                     {item.sku ? `${item.name} (${item.sku})` : item.name}
                                                 </option>
+                                            ))}
+                                        </Select>
+                                    </div>
+                                    <div>
+                                        <Label htmlFor={`price-uom-${lineIndex}`}>{t('contracts.price_uom')}</Label>
+                                        <Select
+                                            id={`price-uom-${lineIndex}`}
+                                            className="mt-1"
+                                            value={line.price_uom}
+                                            onChange={(e) => updateLine(lineIndex, { price_uom: e.target.value })}
+                                            disabled={!line.item_id}
+                                        >
+                                            <option value="">
+                                                {uomLabel(items.find((item) => String(item.id) === line.item_id)?.base_uom)}
+                                            </option>
+                                            {otherUnits(line).map((unit) => (
+                                                <option key={unit} value={unit}>{uomLabel(unit)}</option>
                                             ))}
                                         </Select>
                                     </div>
@@ -236,7 +269,9 @@ export default function ContractShow({ contract, items }: Props) {
                                 {line.tiers.map((tier, tierIndex) => (
                                     <div key={tierIndex} className="flex items-center gap-4">
                                         <div className="w-32">
-                                            <Label className="text-xs">{t('contracts.min_qty')}</Label>
+                                            <Label className="text-xs">
+                                                {line.item_id ? t('contracts.min_qty_in', { unit: priceUnit(line) }) : t('contracts.min_qty')}
+                                            </Label>
                                             <Input
                                                 type="number"
                                                 min="0"
@@ -248,7 +283,9 @@ export default function ContractShow({ contract, items }: Props) {
                                         </div>
                                         <div className="w-48">
                                             <Label className="text-xs">
-                                                {t('contracts.price_in', { currency: contract.currency })}
+                                                {line.item_id
+                                                    ? t('contracts.price_per', { unit: priceUnit(line), currency: contract.currency })
+                                                    : t('contracts.price_in', { currency: contract.currency })}
                                             </Label>
                                             <Input
                                                 type="number"

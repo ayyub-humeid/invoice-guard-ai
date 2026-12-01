@@ -54,7 +54,7 @@ class ContractController extends Controller
     public function show(Contract $contract)
     {
         $contract->load(['vendor', 'lines.item', 'lines.tiers']);
-        $items = Item::orderBy('name')->get(['id', 'name', 'sku', 'base_uom']);
+        $items = Item::orderBy('name')->get(['id', 'name', 'sku', 'base_uom', 'uom_conversions']);
 
         return Inertia::render('Contracts/Show', [
             'contract' => $contract,

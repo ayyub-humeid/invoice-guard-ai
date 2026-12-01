@@ -17,13 +17,14 @@ use Illuminate\Support\Facades\Log;
  * looks up the agreed contract price valid on the INVOICE DATE (CLAUDE.md rule 4)
  * via {@see ContractPriceResolver} and compares it against what the vendor billed.
  *
- * Contract prices are per item BASE unit; invoice prices are per BILLED unit
- * (carton, sack...). The unit is converted first (CLAUDE.md rule 5):
- * the billed unit price is compared with contract price x conversion factor.
+ * A contract price is per the contract line's PRICE unit (base unit when unset);
+ * an invoice price is per BILLED unit. Both are converted through the item's
+ * base unit first (CLAUDE.md rule 5):
+ *   expected = contract price x billed factor / price factor
  *
  * Outcomes written onto the LINE (CLAUDE.md rule 3 — status lives on lines):
  *
- *   no conversion for the unit -> uom_mismatch   (nothing is compared)
+ *   no conversion for either unit -> uom_mismatch (nothing is compared)
  *   no contract price          -> no_contract    (mismatch_reason classifies why)
  *   billed === expected        -> matched        (variance 0)
  *   billed !== expected        -> price_mismatch
@@ -34,7 +35,8 @@ use Illuminate\Support\Facades\Log;
  * contracts re-runs this check.
  *
  * Stored on the line:
- *   resolved_price  contract price per base unit
+ *   resolved_price  contract price as agreed, per price_uom
+ *   price_uom       that unit; null = the item's base unit
  *   expected_price  contract price per billed unit
  *   variance_amount (billed - expected) x quantity, for the whole line
  *                   > 0 overcharge, < 0 undercharge
@@ -162,42 +164,57 @@ class PriceValidationService
         $invoiceDate = $invoice->invoice_date;  // Carbon|null (date cast)
         $qtyBase     = (float) $line->quantity_in_base_uom;
 
-        $contractPrice = ($vendorId === null || $invoiceDate === null)
-            ? null
-            : $this->resolver->resolve($vendorId, (int) $line->item_id, $invoiceDate, $qtyBase);
+        if ($vendorId === null || $invoiceDate === null) {
+            $this->markUnpriced($line, LineStatus::NoContract, 'no_contract');
 
-        if ($contractPrice === null) {
-            $reason = ($vendorId === null || $invoiceDate === null)
-                ? 'no_contract'
-                : $this->classifyUnresolvedReason($vendorId, (int) $line->item_id, $invoiceDate->toDateString(), $qtyBase);
+            return;
+        }
 
-            $this->markUnpriced($line, LineStatus::NoContract, $reason);
+        $contract = $this->resolver->resolve($vendorId, $line->item, $invoiceDate, $qtyBase);
+
+        if ($contract === null) {
+            $this->markUnpriced($line, LineStatus::NoContract, $this->missingContractReason($vendorId, $invoiceDate->toDateString()));
+
+            return;
+        }
+
+        if ($contract->factor === null) {
+            $this->markUnpriced($line, LineStatus::UomMismatch, 'contract_uom_conversion_missing');
+
+            return;
+        }
+
+        if ($contract->price === null) {
+            $this->markUnpriced($line, LineStatus::NoContract, 'qty_below_contract_minimum');
 
             return;
         }
 
         $billed     = (int) $line->billed_price;
-        $expected   = $contractPrice * $factor;          // per billed unit
+        $expected   = $contract->price * $factor / $contract->factor; // per billed unit; divide last
         $difference = $billed - $expected;
         $matches    = abs($difference) < 0.5;            // equal to the nearest minor unit
         $variance   = $matches ? 0 : (int) round($difference * (float) $line->quantity);
         $status     = $matches ? LineStatus::Matched : LineStatus::PriceMismatch;
         $changed    = $line->status !== $status
-            || $line->resolved_price !== $contractPrice
+            || $line->resolved_price !== $contract->price
+            || $line->price_uom !== $contract->uom
             || $line->variance_amount !== $variance;
 
         $line->transitionTo(
             $status,
             metadata: [
                 'stage'           => 'price_validation',
-                'contract_price'  => $contractPrice,
+                'contract_price'  => $contract->price,
+                'price_uom'       => $contract->uom,
                 'uom_factor'      => $factor,
                 'billed_price'    => $billed,
                 'variance_amount' => $variance,
             ],
             attributes: [
                 'mismatch_reason' => $matches ? null : 'price_variance',
-                'resolved_price'  => $contractPrice,
+                'resolved_price'  => $contract->price,
+                'price_uom'       => $contract->uom,
                 'expected_price'  => (int) round($expected),
                 'variance_amount' => $variance,
             ],
@@ -215,46 +232,27 @@ class PriceValidationService
             attributes: [
                 'mismatch_reason' => $reason,
                 'resolved_price'  => null,
+                'price_uom'       => null,
                 'expected_price'  => null,
                 'variance_amount' => 0,
             ],
         );
     }
 
-    /**
-     * The resolver only returns int|null — it never says *why* a price was
-     * missing. Re-walk the same 3-table lookup to classify the null so the
-     * Review Center can tell the user what to fix.
-     */
-    private function classifyUnresolvedReason(int $vendorId, int $itemId, string $dateString, float $qtyBase): string
+    /** Why no contract line applied, so the Review Center can tell the user what to fix. */
+    private function missingContractReason(int $vendorId, string $dateString): string
     {
-        if (! Contract::where('vendor_id', $vendorId)->exists()) {
+        $contracts = Contract::where('vendor_id', $vendorId);
+
+        if (! (clone $contracts)->exists()) {
             return 'no_contract';
         }
 
-        $contract = Contract::where('vendor_id', $vendorId)
-            ->where('valid_from', '<=', $dateString)
-            ->where(function ($q) use ($dateString) {
-                $q->whereNull('valid_to')->orWhere('valid_to', '>=', $dateString);
-            })
-            ->orderByDesc('valid_from')
-            ->first();
+        $active = $contracts->where('valid_from', '<=', $dateString)
+            ->where(fn ($q) => $q->whereNull('valid_to')->orWhere('valid_to', '>=', $dateString))
+            ->exists();
 
-        if (! $contract) {
-            return 'no_active_contract';
-        }
-
-        $contractLine = $contract->lines()->where('item_id', $itemId)->first();
-
-        if (! $contractLine) {
-            return 'no_contract';
-        }
-
-        if (! $contractLine->tiers()->where('min_qty', '<=', $qtyBase)->exists()) {
-            return 'qty_below_contract_minimum';
-        }
-
-        return 'no_contract';
+        return $active ? 'no_contract' : 'no_active_contract';
     }
 
     /**

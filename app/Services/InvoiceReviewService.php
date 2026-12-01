@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Enums\LineStatus;
-use App\Models\Contract;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
 use Illuminate\Support\Collection;
@@ -11,7 +10,10 @@ use Illuminate\Support\Collection;
 /** Read model of the Review Center: lines with their evidence, and the invoice summary. */
 class InvoiceReviewService
 {
-    public function __construct(private readonly ReceivingService $receiving) {}
+    public function __construct(
+        private readonly ReceivingService $receiving,
+        private readonly ContractPriceResolver $prices,
+    ) {}
 
     /** Every line with the contract evidence behind it and its receiving status. */
     public function lines(Invoice $invoice): Collection
@@ -42,38 +44,31 @@ class InvoiceReviewService
             return null;
         }
 
-        $date = $invoice->invoice_date->toDateString();
+        $item = $line->item;
 
-        $contract = Contract::where('vendor_id', $invoice->vendor_id)
-            ->where('valid_from', '<=', $date)
-            ->where(fn ($q) => $q->whereNull('valid_to')->orWhere('valid_to', '>=', $date))
-            ->orderByDesc('valid_from')
-            ->first();
-
-        $contractLine = $contract?->lines()->where('item_id', $line->item_id)->first();
-
-        if ($contractLine === null) {
+        if ($item === null) {
             return null;
         }
 
-        $item    = $line->item;
-        $qtyBase = $line->quantity_in_base_uom; // null without a unit conversion
+        // Without a unit conversion the quantity is unknown, so no tier is claimed.
+        $qtyBase  = $line->quantity_in_base_uom;
+        $contract = $this->prices->resolve($invoice->vendor_id, $item, $invoice->invoice_date, $qtyBase ?? -1.0);
 
-        $tier = $qtyBase === null ? null : $contractLine->tiers()
-            ->where('min_qty', '<=', $qtyBase)
-            ->orderByDesc('min_qty')
-            ->first();
+        if ($contract === null) {
+            return null;
+        }
 
         return [
-            'contract_id'       => $contract->id,
-            'contract_number'   => $contract->contract_number,
-            'valid_from'        => $contract->valid_from?->toDateString(),
-            'valid_to'          => $contract->valid_to?->toDateString(),
-            'tier_min_qty'      => $tier?->min_qty,
-            'tier_agreed_price' => $tier?->agreed_price,
-            'uom_factor'        => $item?->toBaseUnits(1.0, $line->uom),
+            'contract_id'       => $contract->contractId,
+            'contract_number'   => $contract->contractNumber,
+            'valid_from'        => $contract->validFrom,
+            'valid_to'          => $contract->validTo,
+            'tier_min_qty'      => $contract->minQty,
+            'tier_agreed_price' => $contract->price,
+            'tier_uom'          => $contract->uom ?? $item->base_uom,
+            'uom_factor'        => $item->toBaseUnits(1.0, $line->uom),
             'uom_from'          => $line->uom,
-            'uom_to'            => $item?->base_uom,
+            'uom_to'            => $item->base_uom,
             'match_method'      => $line->mismatch_reason,
             'confidence'        => (float) $line->confidence,
         ];

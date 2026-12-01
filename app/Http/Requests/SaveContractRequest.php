@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Item;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -31,6 +32,7 @@ class SaveContractRequest extends FormRequest
             'notes'           => 'nullable|string',
             'lines'           => 'nullable|array',
             'lines.*.item_id' => 'required|exists:items,id',
+            'lines.*.price_uom' => 'nullable|string|max:20',
             'lines.*.free_goods_rule' => 'nullable|array',
             'lines.*.free_goods_rule.buy' => 'required_with:lines.*.free_goods_rule|integer|min:1',
             'lines.*.free_goods_rule.get' => 'required_with:lines.*.free_goods_rule|integer|min:1',
@@ -58,6 +60,8 @@ class SaveContractRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator) {
+            $this->validatePriceUnits($validator);
+
             foreach ((array) $this->input('lines', []) as $lineIndex => $line) {
                 $quantities = array_map('intval', array_column($line['tiers'] ?? [], 'min_qty'));
                 $duplicates = array_unique(array_diff_assoc($quantities, array_unique($quantities)));
@@ -72,6 +76,34 @@ class SaveContractRequest extends FormRequest
         });
     }
 
+    /** A price unit must be one the item can convert, or nothing could be compared with it. */
+    private function validatePriceUnits(Validator $validator): void
+    {
+        // Shape errors are already reported by the rules; only check well-formed lines.
+        $lines = array_filter(
+            (array) $this->input('lines', []),
+            fn ($line) => is_array($line) && is_string($line['price_uom'] ?? null) && trim($line['price_uom']) !== ''
+                && is_numeric($line['item_id'] ?? null),
+        );
+
+        if ($lines === []) {
+            return;
+        }
+
+        $items = Item::whereIn('id', array_column($lines, 'item_id'))->get()->keyBy('id');
+
+        foreach ($lines as $lineIndex => $line) {
+            $item = $items->get((int) $line['item_id']);
+
+            if ($item !== null && $item->toBaseUnits(1.0, $line['price_uom']) === null) {
+                $validator->errors()->add(
+                    "lines.{$lineIndex}.price_uom",
+                    __('app.errors.invalid_price_uom', ['line' => $lineIndex + 1, 'item' => $item->name]),
+                );
+            }
+        }
+    }
+
     /** @return array<string, string> Translated field names for validation messages. */
     public function attributes(): array
     {
@@ -82,6 +114,7 @@ class SaveContractRequest extends FormRequest
             'valid_to'                     => 'valid_to',
             'status'                       => 'status',
             'lines.*.item_id'              => 'select_item',
+            'lines.*.price_uom'            => 'price_uom',
             'lines.*.free_goods_rule.buy'  => 'buy_qty',
             'lines.*.free_goods_rule.get'  => 'free_qty',
             'lines.*.tiers'                => 'tiers',

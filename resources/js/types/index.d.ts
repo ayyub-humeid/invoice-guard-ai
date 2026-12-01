@@ -67,6 +67,7 @@ export interface LineEvidence {
     valid_to: string | null;
     tier_min_qty: number | null;
     tier_agreed_price: number | null;
+    tier_uom: string;
     uom_factor: number | null;
     uom_from: string;
     uom_to: string | null;
@@ -143,8 +144,10 @@ export interface InvoiceLine {
     line_total: number;
     status: string;
     mismatch_reason: string | null;
-    /** Contract price this line was compared against (minor units), null when none resolved. */
+    /** Contract price this line was compared against (minor units, per price_uom), null when none resolved. */
     resolved_price: number | null;
+    /** Unit of resolved_price; null = the item's base unit. */
+    price_uom: string | null;
     expected_price: number | null;
     /** Whole line: (billed - contract) per billed unit x quantity. > 0 overcharge, < 0 undercharge. */
     variance_amount: number | null;

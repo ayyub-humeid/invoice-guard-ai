@@ -39,6 +39,7 @@ export function EvidencePanel({ evidence, currency }: { evidence: LineEvidence; 
                         <span className="text-xs text-muted">
                             {t('review.tier_label', {
                                 qty: evidence.tier_min_qty,
+                                unit: uomLabel(evidence.tier_uom),
                                 price: symbolMoney(evidence.tier_agreed_price, currency),
                             })}
                         </span>

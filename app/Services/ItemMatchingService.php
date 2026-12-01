@@ -226,6 +226,7 @@ class ItemMatchingService
                     'item_id'         => $confirmedItemId,
                     'mismatch_reason' => null,
                     'resolved_price'  => null,
+                    'price_uom'       => null,
                     'expected_price'  => null,
                     'variance_amount' => null,
                 ],

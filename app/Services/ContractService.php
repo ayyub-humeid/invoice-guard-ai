@@ -115,6 +115,7 @@ class ContractService
         foreach ($linesData as $lineData) {
             $line = $contract->lines()->create([
                 'item_id'         => $lineData['item_id'],
+                'price_uom'       => strtolower(trim((string) ($lineData['price_uom'] ?? ''))) ?: null,
                 'free_goods_rule' => $lineData['free_goods_rule'] ?? null,
                 'notes'           => $lineData['notes'] ?? null,
             ]);
