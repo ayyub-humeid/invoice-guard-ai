@@ -8,12 +8,35 @@ use App\Models\Invoice;
 use App\Services\ReceivingService;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class InvoiceReceivingController extends Controller
 {
     public function __construct(
         private readonly ReceivingService $receiving,
     ) {}
+
+    /**
+     * GET invoices/{invoice}/receive
+     */
+    public function create(Invoice $invoice): Response
+    {
+        Gate::authorize('receive-goods');
+
+        return Inertia::render('Invoices/Receive', [
+            'invoice' => [
+                'id'             => $invoice->id,
+                'invoice_number' => $invoice->invoice_number,
+                'vendor_name'    => $invoice->vendor?->name,
+            ],
+            'lines'   => $this->receiving->formLines($invoice),
+            // Sent back on submit, so a repeated submit of this form posts once.
+            'formKey' => (string) Str::uuid(),
+        ]);
+    }
 
     /**
      * POST invoices/{invoice}/receive

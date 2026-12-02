@@ -41,6 +41,7 @@ class InvoiceReviewController extends Controller
             // These only show or hide buttons; each action checks its gate again.
             'canApprove'      => Gate::allows('approve-lines'),
             'canConfirmMatch' => Gate::allows('confirm-match'),
+            'canReceive'      => Gate::allows('receive-goods'),
         ]);
     }
 

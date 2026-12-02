@@ -9,6 +9,7 @@ use App\Models\Batch;
 use App\Models\Invoice;
 use App\Services\BatchService;
 use App\Services\InvoiceService;
+use App\Services\ReceivingService;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -64,13 +65,14 @@ class InvoiceController extends Controller
         return redirect()->back()->with('success', __('app.invoices.uploaded'));
     }
 
-    public function show(Invoice $invoice): Response
+    public function show(Invoice $invoice, ReceivingService $receiving): Response
     {
         $invoice->load(['vendor', 'lines.item', 'events' => fn($q) => $q->orderByDesc('created_at')]);
 
         return Inertia::render('Invoices/Show', [
-            'invoice'   => $invoice,
-            'canDelete' => Gate::allows('delete-invoices'),
+            'invoice'    => $invoice,
+            'canDelete'  => Gate::allows('delete-invoices'),
+            'canReceive' => Gate::allows('receive-goods') && $receiving->hasReceivableLines($invoice),
         ]);
     }
 
