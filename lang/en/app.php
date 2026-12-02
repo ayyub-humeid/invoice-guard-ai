@@ -110,6 +110,36 @@ return [
     ],
 
     // ── Items ──
+    'receiving' => [
+        'title' => 'Receive goods',
+        'invoiced' => 'Invoiced:',
+        'already' => 'Already received:',
+        'received_in' => 'Received (:unit)',
+        'loose_in' => 'Loose (:unit)',
+        'damaged_in' => 'Damaged (:unit)',
+        'damaged_loose_in' => 'Damaged loose (:unit)',
+        'to_stock' => 'Goes to stock:',
+        'fill_remaining' => 'Fill the remaining quantity',
+        'note' => 'Delivery note (optional)',
+        'note_placeholder' => 'Truck, driver or delivery slip number',
+        'post' => 'Post to stock',
+        'posting' => 'Posting…',
+        'permanent' => 'A posted receipt cannot be edited or deleted. Count before posting.',
+        'confirm_over' => 'Post the extra quantity',
+        'no_lines' => 'This invoice has no lines to receive.',
+        'open_review' => 'Open review',
+        'blocked' => [
+            'unresolved' => 'The item is not identified yet.',
+            'status' => 'This line is unconfirmed, on hold or rejected.',
+            'no_conversion' => 'The item has no conversion for the invoiced unit.',
+        ],
+        'problem' => [
+            'negative' => 'Quantities cannot be negative.',
+            'fraction' => 'Enter whole packs, and the rest as loose units.',
+            'damaged' => 'Damaged is more than received.',
+        ],
+    ],
+
     'inventory' => [
         'title' => 'Inventory',
         'on_hand' => 'In stock',
