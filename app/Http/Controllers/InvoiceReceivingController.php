@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Exceptions\OverReceiptException;
 use App\Http\Requests\Invoice\ReceiveGoodsRequest;
 use App\Models\Invoice;
-use App\Services\InventoryService;
 use App\Services\ReceivingService;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
@@ -14,7 +13,6 @@ class InvoiceReceivingController extends Controller
 {
     public function __construct(
         private readonly ReceivingService $receiving,
-        private readonly InventoryService $inventory,
     ) {}
 
     /**
@@ -32,8 +30,6 @@ class InvoiceReceivingController extends Controller
                 idempotencyKey: $request->validated('idempotency_key'),
                 confirmOver: $request->boolean('confirm_over'),
             );
-
-            $this->inventory->invalidate();
 
             return redirect()->back()->with('success', __('app.invoices.receiving.posted'));
         } catch (OverReceiptException $e) {

@@ -67,8 +67,10 @@ class ReceivingService
             throw new DomainException(__('app.errors.receipt_empty'));
         }
 
-        $lineIds = array_map(fn (array $row) => (int) $row['invoice_line_id'], $lines);
-
+        $lineIds = array_map(fn(array $row) => (int) $row['invoice_line_id'], $lines);
+        // avoid duplicates in the payload, which would be a programming error on the client side.
+        //  The DB-level unique constraint is a safety net,
+        //  but we want to catch it before any write happens.
         if (count($lineIds) !== count(array_unique($lineIds))) {
             throw new DomainException(__('app.errors.receipt_duplicate_line'));
         }

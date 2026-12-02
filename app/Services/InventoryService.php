@@ -4,9 +4,10 @@ namespace App\Services;
 
 use App\Models\Item;
 use App\Models\StockMovement;
+use Carbon\Carbon;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 
 /**
  * InventoryService — Session 11
@@ -16,35 +17,45 @@ use Illuminate\Support\Facades\DB;
  * row with a negative qty_delta (and a reason in metadata) — never an edit or
  * delete of an existing one.
  *
- * Reads are cached for 60s to blunt dashboard storms; receiving invalidates
- * the whole cache, which is fine for the MVP (one write per delivery).
+ * Reads are not cached: the list is searched and paged, and a receipt must
+ * show at once.
  */
 class InventoryService
 {
-    private const CURRENT_CACHE = 'inventory:current';
-    private const TTL_SECONDS   = 60;
+    private const PER_PAGE = 20;
 
     /**
-     * Current on-hand balance per item.
-     *
-     * @return Collection<int,array{item_id:int,name:string,base_uom:string,on_hand:float}>
+     * Items that have stock records, with their balance, searched by name or SKU.
+     * A zero balance is still listed.
      */
-    public function current(): Collection
+    public function list(?string $search = null): LengthAwarePaginator
     {
-        return Cache::remember(self::CURRENT_CACHE, self::TTL_SECONDS, function (): Collection {
-            return DB::table('stock_movements')
-                ->join('items', 'items.id', '=', 'stock_movements.item_id')
-                ->groupBy('items.id', 'items.name', 'items.base_uom')
-                ->selectRaw('items.id AS item_id, items.name, items.base_uom, SUM(stock_movements.qty_delta) AS on_hand')
-                ->orderBy('items.name')
-                ->get()
-                ->map(fn ($row) => [
-                    'item_id'  => (int) $row->item_id,
-                    'name'     => $row->name,
-                    'base_uom' => $row->base_uom,
-                    'on_hand'  => (float) $row->on_hand,
-                ]);
-        });
+        // % and _ typed by the user are text, not wildcards.
+        $term = $search === null ? null : '%'.addcslashes($search, '%_\\').'%';
+
+        return Item::query()
+            ->select(['id', 'name', 'sku', 'base_uom', 'uom_conversions'])
+            ->whereHas('stockMovements')
+            ->when($term, fn (Builder $query) => $query->where(
+                fn (Builder $match) => $match->where('name', 'ILIKE', $term)->orWhere('sku', 'ILIKE', $term),
+            ))
+            ->withSum('stockMovements as on_hand', 'qty_delta')
+            ->withMax('stockMovements as last_movement_at', 'occurred_at')
+            ->orderBy('name')
+            ->orderBy('id')
+            ->paginate(self::PER_PAGE)
+            ->withQueryString()
+            ->through(fn (Item $item): array => [
+                'id'               => $item->id,
+                'name'             => $item->name,
+                'sku'              => $item->sku,
+                'base_uom'         => $item->base_uom,
+                'uom_conversions'  => $item->uom_conversions,
+                'on_hand'          => (float) $item->on_hand,
+                'last_movement_at' => $item->last_movement_at
+                    ? Carbon::parse($item->last_movement_at)->toIso8601String()
+                    : null,
+            ]);
     }
 
     /** On-hand balance for a single item (bypasses the aggregate cache). */
@@ -80,11 +91,5 @@ class InventoryService
                     'balance'     => $balance,
                 ];
             });
-    }
-
-    /** Called from ReceivingService after a receipt posts; a light-handed cache bust. */
-    public function invalidate(): void
-    {
-        Cache::forget(self::CURRENT_CACHE);
     }
 }

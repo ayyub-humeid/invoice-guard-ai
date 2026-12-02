@@ -110,6 +110,13 @@ return [
     ],
 
     // ── Items ──
+    'inventory' => [
+        'title' => 'Inventory',
+        'on_hand' => 'In stock',
+        'last_movement' => 'Last movement',
+        'empty' => 'No stock yet. Stock appears after goods are received.',
+    ],
+
     'items' => [
         'title' => 'Items',
         'create' => 'Add Item',
