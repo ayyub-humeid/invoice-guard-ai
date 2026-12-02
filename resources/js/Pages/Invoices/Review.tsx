@@ -35,6 +35,7 @@ interface Props extends PageProps {
     allPricesMatch: boolean;
     canApprove: boolean;
     canConfirmMatch: boolean;
+    canReceive: boolean;
 }
 
 export default function InvoiceReview({
@@ -45,6 +46,7 @@ export default function InvoiceReview({
     allPricesMatch,
     canApprove,
     canConfirmMatch,
+    canReceive,
 }: Props) {
     const t = useTranslate();
     const currency = invoice.currency === "ILS" ? "₪" : invoice.currency;
@@ -170,6 +172,7 @@ export default function InvoiceReview({
                     <ReviewSummary
                         invoiceId={invoice.id}
                         statuses={lines.map(decisions.statusOf)}
+                        canReceive={canReceive}
                     />
                 </div>
             </div>

@@ -1,4 +1,6 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
+import { Package } from 'lucide-react';
+import { buttonVariants } from '@/Components/ui/Button';
 import AppLayout from '@/Layouts/AppLayout';
 import { BackLink } from '@/Components/BackLink';
 import { EventTimeline } from '@/Components/invoices/detail/EventTimeline';
@@ -13,9 +15,10 @@ import type { Invoice, PageProps } from '@/types';
 interface Props extends PageProps {
     invoice: Invoice;
     canDelete: boolean;
+    canReceive: boolean;
 }
 
-export default function InvoicesShow({ invoice, canDelete }: Props) {
+export default function InvoicesShow({ invoice, canDelete, canReceive }: Props) {
     const t = useTranslate();
     const { status, changed } = useLiveStatus(invoice.id, invoice.status);
 
@@ -25,7 +28,15 @@ export default function InvoicesShow({ invoice, canDelete }: Props) {
 
             <div className="mb-4 flex items-center justify-between gap-4">
                 <BackLink href="/invoices" label={t('invoices.back_to_list')} />
-                {canDelete && <DeleteInvoiceButton invoice={invoice} />}
+                <div className="flex items-center gap-2">
+                    {canReceive && (
+                        <Link href={`/invoices/${invoice.id}/receive`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+                            <Package className="h-4 w-4" />
+                            {t('receiving.title')}
+                        </Link>
+                    )}
+                    {canDelete && <DeleteInvoiceButton invoice={invoice} />}
+                </div>
             </div>
             <InvoiceSummaryCard invoice={invoice} status={status} highlight={changed} />
             <PipelineSteps status={status} extracted={(invoice.lines?.length ?? 0) > 0} />

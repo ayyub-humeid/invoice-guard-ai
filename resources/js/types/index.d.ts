@@ -75,6 +75,22 @@ export interface LineEvidence {
     confidence: number;
 }
 
+export interface ReceivingLine {
+    id: number;
+    raw_item_text: string;
+    item_name: string | null;
+    uom: string;
+    base_uom: string | null;
+    conversions: Record<string, number> | null;
+    /** Base units in one invoiced unit; null without a conversion. */
+    factor: number | null;
+    invoiced_qty: number;
+    invoiced_base: number | null;
+    received_base: number;
+    receiving_status: ReceivingStatus;
+    blocked: 'unresolved' | 'status' | 'no_conversion' | null;
+}
+
 export interface ReviewLine extends InvoiceLine {
     evidence: LineEvidence | null;
     receiving_status: ReceivingStatus;

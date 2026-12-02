@@ -7,10 +7,11 @@ import type { LineStatus } from '@/types';
 interface Props {
     invoiceId: number;
     statuses: LineStatus[];
+    canReceive: boolean;
 }
 
 /** Shown once every line is approved, held or rejected. */
-export function ReviewSummary({ invoiceId, statuses }: Props) {
+export function ReviewSummary({ invoiceId, statuses, canReceive }: Props) {
     const t = useTranslate();
     const count = (status: LineStatus) => statuses.filter((s) => s === status).length;
     const approved = count('approved');
@@ -41,12 +42,14 @@ export function ReviewSummary({ invoiceId, statuses }: Props) {
                 )}
             </div>
             <div className="mt-4 flex items-center gap-3">
-                <Link href={`/invoices/${invoiceId}/receive`}>
-                    <Button variant="outline" size="sm">
-                        <Package className="h-4 w-4" />
-                        {t('review.go_to_receiving')}
-                    </Button>
-                </Link>
+                {canReceive && (
+                    <Link href={`/invoices/${invoiceId}/receive`}>
+                        <Button variant="outline" size="sm">
+                            <Package className="h-4 w-4" />
+                            {t('review.go_to_receiving')}
+                        </Button>
+                    </Link>
+                )}
                 <Link href="/inventory">
                     <Button variant="outline" size="sm">{t('review.go_to_inventory')}</Button>
                 </Link>
