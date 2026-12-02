@@ -18,6 +18,7 @@ class Item extends Model
         'sku',
         'base_uom',
         'uom_conversions',
+        'stock_uom',
         // 'embedding' is intentionally excluded from mass-assignment;
         // it is written only by the AI queue job via direct update.
     ];
@@ -51,6 +52,27 @@ class Item extends Model
     public function goodsReceived(): HasMany
     {
         return $this->hasMany(GoodsReceived::class);
+    }
+
+    /** Translated unit name; a size variant such as carton_24 reads "Carton 24". */
+    public static function unitLabel(string $uom): string
+    {
+        preg_match('/^(.+?)(?:_(\d+(?:p\d+)?))?$/', $uom, $parts);
+        $label = __('app.uom.' . ($parts[1] ?? $uom));
+
+        return isset($parts[2]) ? $label . ' ' . str_replace('p', '.', $parts[2]) : $label;
+    }
+
+    /** Every size of the unit, e.g. carton and carton_24 => factor. */
+    public function sizesOf(string $uom): array
+    {
+        $unit = fn (string $key): string => preg_replace('/_\d+(p\d+)?$/', '', strtolower(trim($key)));
+
+        return array_filter(
+            $this->uom_conversions ?? [],
+            fn (string $key): bool => $unit($key) === $unit($uom),
+            ARRAY_FILTER_USE_KEY,
+        );
     }
 
     /**

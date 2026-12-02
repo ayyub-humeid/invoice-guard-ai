@@ -1,6 +1,6 @@
 import type { LineStatus, ReceivingStatus } from '@/types';
 
-type BadgeVariant = 'default' | 'success' | 'danger' | 'warning';
+type BadgeVariant = 'default' | 'success' | 'success-dark' | 'danger' | 'warning';
 
 export const lineStatusVariant: Record<LineStatus, BadgeVariant> = {
     pending: 'default',
@@ -19,7 +19,7 @@ export const lineStatusVariant: Record<LineStatus, BadgeVariant> = {
 export const receivingVariant: Record<ReceivingStatus, BadgeVariant> = {
     not_received: 'default',
     partial: 'warning',
-    complete: 'success',
+    complete: 'success-dark',
     over: 'danger',
 };
 

@@ -27,14 +27,17 @@ class StockMovement extends Model
         'source_id',
         'unit_cost',    // integer minor units per base UOM — CLAUDE.md convention
         'total_cost',   // integer minor units for the whole movement, at the billed price
+        'movement_uom', // the unit the worker counted in (nullable; null = base unit)
+        'movement_qty', // count in that unit (nullable)
         'occurred_at',
         'created_by',
         'created_at',
     ];
 
     protected $casts = [
-        'qty_delta'   => 'decimal:4',
-        'total_cost'  => 'integer',
+        'qty_delta'     => 'decimal:4',
+        'total_cost'    => 'integer',
+        'movement_qty'  => 'decimal:4',
         'occurred_at' => 'datetime',
         'created_at'  => 'datetime',
     ];

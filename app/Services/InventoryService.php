@@ -34,7 +34,7 @@ class InventoryService
         $term = $search === null ? null : '%'.addcslashes($search, '%_\\').'%';
 
         return Item::query()
-            ->select(['id', 'name', 'sku', 'base_uom', 'uom_conversions'])
+            ->select(['id', 'name', 'sku', 'base_uom', 'uom_conversions', 'stock_uom'])
             ->whereHas('stockMovements')
             ->when($term, fn (Builder $query) => $query->where(
                 fn (Builder $match) => $match->where('name', 'ILIKE', $term)->orWhere('sku', 'ILIKE', $term),
@@ -51,6 +51,7 @@ class InventoryService
                 'sku'              => $item->sku,
                 'base_uom'         => $item->base_uom,
                 'uom_conversions'  => $item->uom_conversions,
+                'stock_uom'        => $item->stock_uom,
                 'on_hand'          => (float) $item->on_hand,
                 'last_movement_at' => $item->last_movement_at
                     ? Carbon::parse($item->last_movement_at)->toIso8601String()

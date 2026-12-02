@@ -51,6 +51,14 @@ class ItemService
 
             $this->guardUnitsInUse($item, $data);
 
+            if (array_key_exists('uom_conversions', $data) && $item->stock_uom !== null) {
+                $newConversions = $data['uom_conversions'] ?? [];
+                $newBase = $data['base_uom'] ?? $item->base_uom;
+                if ($item->stock_uom !== strtolower($newBase) && ! array_key_exists($item->stock_uom, $newConversions)) {
+                    $data['stock_uom'] = null;
+                }
+            }
+
             $item->update($data);
         });
 
@@ -92,7 +100,7 @@ class ItemService
 
             if ($before !== null && ($after === null || abs($after - $before) > 0.000001)) {
                 throw ValidationException::withMessages([
-                    'uom_conversions' => __('app.errors.conversion_locked', ['uom' => __("app.uom.{$uom}")]),
+                    'uom_conversions' => __('app.errors.conversion_locked', ['uom' => Item::unitLabel($uom)]),
                 ]);
             }
         }

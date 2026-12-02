@@ -13,6 +13,7 @@ class InvoiceReviewService
     public function __construct(
         private readonly ReceivingService $receiving,
         private readonly ContractPriceResolver $prices,
+        private readonly LineUnitService $units,
     ) {}
 
     /** Every line with the contract evidence behind it and its receiving status. */
@@ -24,6 +25,7 @@ class InvoiceReviewService
             'receiving_status' => $this->receiving->lineReceivingStatus($line),
             // A line held before its item was confirmed still needs that confirmation.
             'needs_confirmation' => $line->heldWhileUnresolved(),
+            'unit_choices'       => $this->units->choices($line),
         ]);
     }
 
@@ -48,7 +50,7 @@ class InvoiceReviewService
 
         $item = $line->item;
 
-        if ($item === null) {
+        if ($item === null || $line->mismatch_reason === 'uom_size_ambiguous') {
             return null;
         }
 

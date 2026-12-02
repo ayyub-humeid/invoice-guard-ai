@@ -28,6 +28,16 @@ class ItemRequest extends FormRequest
             ],
             'uom_conversions'   => ['nullable', 'array'],
             'uom_conversions.*' => ['numeric', 'min:0.001'],
+            'stock_uom'         => ['nullable', 'string', 'max:20', function (string $attribute, mixed $value, \Closure $fail) {
+                if ($value === null) {
+                    return;
+                }
+                $baseUom = $this->input('base_uom');
+                $conversions = $this->input('uom_conversions', []);
+                if ($value !== $baseUom && ! array_key_exists($value, $conversions ?? [])) {
+                    $fail(__('validation.in', ['attribute' => $attribute]));
+                }
+            }],
         ];
     }
 }

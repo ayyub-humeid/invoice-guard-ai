@@ -22,6 +22,7 @@ export interface Item {
     sku: string | null;
     base_uom: string;
     uom_conversions: Record<string, number> | null;
+    stock_uom: string | null;
     created_at: string;
     updated_at: string;
 }
@@ -82,6 +83,7 @@ export interface ReceivingLine {
     uom: string;
     base_uom: string | null;
     conversions: Record<string, number> | null;
+    stock_uom: string | null;
     /** Base units in one invoiced unit; null without a conversion. */
     factor: number | null;
     invoiced_qty: number;
@@ -96,6 +98,8 @@ export interface ReviewLine extends InvoiceLine {
     receiving_status: ReceivingStatus;
     /** Held before its item was confirmed: it must be confirmed before approval. */
     needs_confirmation: boolean;
+    /** Sizes the reviewer can pick for the billed unit; empty when there is no choice. */
+    unit_choices: { key: string; factor: number }[];
 }
 
 export type BatchStatus = 'open' | 'under_review' | 'closed' | 'archived';

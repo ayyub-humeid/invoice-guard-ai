@@ -137,16 +137,18 @@ class ReceivingService
                 if ($row['accepted_base'] > 0) {
                     try {
                         StockMovement::create([
-                            'item_id'     => $row['item_id'],
-                            'qty_delta'   => $row['accepted_base'],
-                            'uom'         => $row['base_uom'],
-                            'source_type' => 'grn_line',
-                            'source_id'   => $grnLine->id,
-                            'unit_cost'   => $row['unit_cost'],
-                            'total_cost'  => $row['total_cost'],
-                            'occurred_at' => $receivedAt ?? now(),
-                            'created_by'  => $actor->id,
-                            'created_at'  => now(),
+                            'item_id'      => $row['item_id'],
+                            'qty_delta'    => $row['accepted_base'],
+                            'uom'          => $row['base_uom'],
+                            'source_type'  => 'grn_line',
+                            'source_id'    => $grnLine->id,
+                            'unit_cost'    => $row['unit_cost'],
+                            'total_cost'   => $row['total_cost'],
+                            'movement_uom' => $row['movement_uom'],
+                            'movement_qty' => $row['movement_qty'],
+                            'occurred_at'  => $receivedAt ?? now(),
+                            'created_by'   => $actor->id,
+                            'created_at'   => now(),
                         ]);
                     } catch (UniqueConstraintViolationException) {
                         // Already posted; idempotent no-op. Shouldn't happen on a
@@ -204,6 +206,7 @@ class ReceivingService
                 'uom'              => $line->uom,
                 'base_uom'         => $item?->base_uom,
                 'conversions'      => $item?->uom_conversions,
+                'stock_uom'        => $item?->stock_uom,
                 'factor'           => $factor,
                 'invoiced_qty'     => (float) $line->quantity,
                 'invoiced_base'    => $factor === null ? null : round((float) $line->quantity * $factor, 4),
@@ -236,17 +239,15 @@ class ReceivingService
      */
     public function lineReceivingStatus(InvoiceLine $line): string
     {
-        $totals = GoodsReceivedLine::where('invoice_line_id', $line->id)
-            ->selectRaw('SUM(received_base) AS received, MAX(factor) AS factor')
-            ->first();
-
-        $received = (float) $totals?->received;
+        $received = (float) GoodsReceivedLine::where('invoice_line_id', $line->id)
+            ->sum('received_base');
 
         if ($received <= 0) {
             return 'not_received';
         }
 
-        $invoiced = (float) $line->quantity * (float) $totals->factor;
+        $factor   = $line->item?->toBaseUnits(1.0, (string) $line->uom) ?? 1.0;
+        $invoiced = (float) $line->quantity * $factor;
 
         return match (true) {
             abs($received - $invoiced) < self::TOLERANCE => 'complete',
@@ -293,22 +294,29 @@ class ReceivingService
                 ]));
             }
 
-            $uom    = $invLine->uom;
-            $factor = $item->toBaseUnits(1.0, $uom);
+            $receivingUom   = $row['receiving_uom'] ?? $invLine->uom;
+            $receivingFactor = $item->toBaseUnits(1.0, (string) $receivingUom);
 
-            if ($factor === null) {
+            if ($receivingFactor === null) {
                 throw new DomainException(
-                    __('app.errors.receipt_no_conversion', ['line' => $lineId, 'uom' => $uom, 'item' => $item->name])
+                    __('app.errors.receipt_no_conversion', ['line' => $lineId, 'uom' => $receivingUom, 'item' => $item->name])
                 );
             }
 
-            // A pack is counted whole; a part of it is entered as loose base units.
-            if ($factor > 1 && (floor($received) !== $received || floor($damaged) !== $damaged)) {
+            $invoiceFactor = $item->toBaseUnits(1.0, (string) $invLine->uom);
+
+            if ($invoiceFactor === null) {
+                throw new DomainException(
+                    __('app.errors.receipt_no_conversion', ['line' => $lineId, 'uom' => $invLine->uom, 'item' => $item->name])
+                );
+            }
+
+            if ($receivingFactor > 1 && (floor($received) !== $received || floor($damaged) !== $damaged)) {
                 throw new DomainException(__('app.errors.receipt_whole_units', ['line' => $lineId]));
             }
 
-            $receivedBase = round($received * $factor + $receivedLoose, 4);
-            $damagedBase  = round($damaged * $factor + $damagedLoose, 4);
+            $receivedBase = round($received * $receivingFactor + $receivedLoose, 4);
+            $damagedBase  = round($damaged * $receivingFactor + $damagedLoose, 4);
 
             if ($damagedBase - $receivedBase > self::TOLERANCE) {
                 throw new DomainException(__('app.errors.receipt_damaged', [
@@ -327,16 +335,17 @@ class ReceivingService
                 'received_loose'  => $receivedLoose,
                 'damaged_qty'     => $damaged,
                 'damaged_loose'   => $damagedLoose,
-                'accepted_qty'    => round($acceptedBase / $factor, 4),
-                'uom'             => $uom,
+                'accepted_qty'    => round($acceptedBase / $receivingFactor, 4),
+                'uom'             => $receivingUom,
                 'base_uom'        => $item->base_uom,
-                'factor'          => $factor,
+                'factor'          => $receivingFactor,
                 'received_base'   => $receivedBase,
                 'accepted_base'   => $acceptedBase,
-                'invoiced_base'   => round((float) $invLine->quantity * $factor, 4),
-                // What the vendor charged: exact for the movement, and per base unit for reference.
-                'total_cost'      => (int) round($invLine->billed_price * $acceptedBase / $factor),
-                'unit_cost'       => (int) round($invLine->billed_price / $factor),
+                'invoiced_base'   => round((float) $invLine->quantity * $invoiceFactor, 4),
+                'total_cost'      => (int) round($invLine->billed_price * $acceptedBase / $invoiceFactor),
+                'unit_cost'       => (int) round($invLine->billed_price / $invoiceFactor),
+                'movement_uom'    => $receivingUom,
+                'movement_qty'    => $received,
                 'note'            => $row['note'] ?? null,
             ];
         }

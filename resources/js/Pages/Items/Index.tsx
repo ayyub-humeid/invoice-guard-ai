@@ -15,6 +15,8 @@ import { Pagination } from '@/Components/ui/Pagination';
 import { Badge } from '@/Components/ui/Badge';
 import { Plus, Pencil, Trash2, Search, X } from 'lucide-react';
 import { useTranslate } from '@/lib/useTranslate';
+import { useUomLabel } from '@/lib/useUomLabel';
+import { buildConversions, toRows, type ConversionRow } from '@/lib/uomKeys';
 import type { PageProps, Item, PaginatedData } from '@/types';
 
 interface Props extends PageProps {
@@ -26,13 +28,12 @@ const UOM_KEYS = [
     'piece', 'carton', 'box', 'bag', 'sack', 'kg', 'gram', 'liter', 'ml', 'bottle', 'unit'
 ];
 
-type ConversionEntry = { key: string; value: string };
-
 type ItemForm = {
     name: string;
     sku: string;
     base_uom: string;
     uom_conversions: Record<string, number> | null;
+    stock_uom: string | null;
 };
 
 const emptyForm: ItemForm = {
@@ -40,10 +41,12 @@ const emptyForm: ItemForm = {
     sku: '',
     base_uom: 'piece',
     uom_conversions: null,
+    stock_uom: null,
 };
 
 export default function ItemsIndex({ items, filters }: Props) {
     const t = useTranslate();
+    const uomLabel = useUomLabel();
     const [dialogOpen, setDialogOpen] = useState(false);
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [editing, setEditing] = useState<Item | null>(null);
@@ -51,7 +54,7 @@ export default function ItemsIndex({ items, filters }: Props) {
     const [viewingItem, setViewingItem] = useState<Item | null>(null);
 
     // Dynamic UOM conversion rows — local state synced into the Inertia form on submit
-    const [conversions, setConversions] = useState<ConversionEntry[]>([]);
+    const [conversions, setConversions] = useState<ConversionRow[]>([]);
 
     const form = useForm<ItemForm>({ ...emptyForm });
 
@@ -68,32 +71,24 @@ export default function ItemsIndex({ items, filters }: Props) {
 
     // ── Conversion helpers ──
     const addConversion = () => {
-        setConversions((prev) => [...prev, { key: '', value: '' }]);
+        setConversions((prev) => {
+            const used = new Set(prev.map((c) => c.unit));
+            const unit = UOM_KEYS.find((k) => k !== form.data.base_uom && !used.has(k)) ?? '';
+            return [...prev, { unit, value: '' }];
+        });
     };
 
     const removeConversion = (index: number) => {
         setConversions((prev) => prev.filter((_, i) => i !== index));
     };
 
-    const updateConversion = (index: number, field: 'key' | 'value', val: string) => {
+    const updateConversion = (index: number, field: 'unit' | 'value', val: string) => {
         setConversions((prev) =>
             prev.map((entry, i) => (i === index ? { ...entry, [field]: val } : entry)),
         );
     };
 
-    const conversionsToRecord = (): Record<string, number> | null => {
-        const filtered = conversions.filter((c) => c.key.trim() && c.value.trim());
-        if (filtered.length === 0) return null;
-        return Object.fromEntries(filtered.map((c) => [c.key.trim(), parseFloat(c.value)]));
-    };
-
-    const recordToConversions = (record: Record<string, number> | null): ConversionEntry[] => {
-        if (!record) return [];
-        return Object.entries(record).map(([key, value]) => ({
-            key,
-            value: String(value),
-        }));
-    };
+    const built = buildConversions(conversions);
 
     // ── Open create dialog ──
     const openCreate = () => {
@@ -112,16 +107,21 @@ export default function ItemsIndex({ items, filters }: Props) {
             sku: item.sku ?? '',
             base_uom: item.base_uom,
             uom_conversions: item.uom_conversions,
+            stock_uom: item.stock_uom ?? null,
         });
         form.clearErrors();
-        setConversions(recordToConversions(item.uom_conversions));
+        setConversions(toRows(item.uom_conversions));
         setDialogOpen(true);
     };
 
     // ── Submit ──
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        const data = { ...form.data, uom_conversions: conversionsToRecord() };
+        if (built.duplicate) {
+            form.setError('uom_conversions', t('items.duplicate_conversion'));
+            return;
+        }
+        const data = { ...form.data, uom_conversions: built.record, stock_uom: form.data.stock_uom || null };
         if (editing) {
             router.put(`/items/${editing.id}`, data, {
                 onSuccess: () => setDialogOpen(false),
@@ -323,8 +323,8 @@ export default function ItemsIndex({ items, filters }: Props) {
                                     {conversions.map((entry, i) => (
                                         <div key={i} className="flex items-center gap-2">
                                             <Select
-                                                value={entry.key}
-                                                onChange={(e) => updateConversion(i, 'key', e.target.value)}
+                                                value={entry.unit}
+                                                onChange={(e) => updateConversion(i, 'unit', e.target.value)}
                                                 className="flex-1"
                                             >
                                                 <option value="" disabled>{t('items.uom_name')}</option>
@@ -364,6 +364,28 @@ export default function ItemsIndex({ items, filters }: Props) {
                                 <p className="mt-1 text-xs text-danger">{form.errors.uom_conversions}</p>
                             )}
                         </div>
+
+                        {/* ── Stock UOM ── */}
+                        {conversions.length > 0 && (
+                            <div>
+                                <Label htmlFor="item-stock-uom">{t('items.stock_uom')}</Label>
+                                <Select
+                                    id="item-stock-uom"
+                                    value={form.data.stock_uom ?? ''}
+                                    onChange={(e) => form.setData('stock_uom', e.target.value || null)}
+                                    className="mt-1"
+                                >
+                                    <option value="">{t(`uom.${form.data.base_uom}`) ?? form.data.base_uom}</option>
+                                    {Object.keys(built.record ?? {}).map((key) => (
+                                        <option key={key} value={key}>{uomLabel(key)}</option>
+                                    ))}
+                                </Select>
+                                <p className="mt-1 text-xs text-muted">{t('items.stock_uom_hint')}</p>
+                                {form.errors.stock_uom && (
+                                    <p className="mt-1 text-xs text-danger">{form.errors.stock_uom}</p>
+                                )}
+                            </div>
+                        )}
 
                         <DialogFooter>
                             <Button type="submit" disabled={form.processing}>
@@ -411,7 +433,7 @@ export default function ItemsIndex({ items, filters }: Props) {
                         <div className="space-y-2 mt-4">
                             {Object.entries(viewingItem.uom_conversions).map(([k, v]) => (
                                 <div key={k} className="flex justify-between items-center border-b border-border pb-2 text-sm">
-                                    <span className="font-medium">1 {t(`uom.${k}`) ?? k}</span>
+                                    <span className="font-medium">1 {uomLabel(k)}</span>
                                     <span className="text-secondary">= {v} {t(`uom.${viewingItem.base_uom}`) ?? viewingItem.base_uom}</span>
                                 </div>
                             ))}

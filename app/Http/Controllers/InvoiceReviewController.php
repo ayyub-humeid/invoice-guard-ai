@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Invoice\ChooseUnitRequest;
 use App\Http\Requests\Invoice\ConfirmMatchRequest;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
 use App\Services\InvoiceReviewService;
 use App\Services\ItemMatchingService;
 use App\Services\ItemService;
+use App\Services\LineUnitService;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -59,6 +61,17 @@ class InvoiceReviewController extends Controller
             return redirect()->back()->with('success', __('app.review.item_confirmed'));
         } catch (DomainException $e) {
             return redirect()->back()->withErrors(['confirm' => $e->getMessage()]);
+        }
+    }
+
+    public function chooseUnit(ChooseUnitRequest $request, Invoice $invoice, InvoiceLine $line, LineUnitService $units): RedirectResponse
+    {
+        try {
+            $units->choose($line, (string) $request->validated('uom'), $request->user()->id);
+
+            return redirect()->back()->with('success', __('app.review.unit_confirmed'));
+        } catch (DomainException $e) {
+            return redirect()->back()->withErrors(['unit' => $e->getMessage()]);
         }
     }
 

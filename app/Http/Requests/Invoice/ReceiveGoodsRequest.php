@@ -24,6 +24,8 @@ class ReceiveGoodsRequest extends FormRequest
             'lines.*.damaged_qty'     => ['nullable', 'numeric', 'min:0', 'max:9999999'],
             'lines.*.damaged_loose'   => ['nullable', 'numeric', 'min:0', 'max:9999999'],
             'lines.*.note'            => ['nullable', 'string', 'max:500'],
+            // Checked against the item's conversions when the receipt is prepared.
+            'lines.*.receiving_uom'   => ['nullable', 'string', 'max:20'],
             // One key per opened form, so a double submit posts once.
             'idempotency_key'         => ['required', 'uuid'],
             'confirm_over'            => ['nullable', 'boolean'],

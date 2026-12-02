@@ -96,6 +96,28 @@ class InvoiceLine extends Model
     }
 
     /**
+     * The invoice says only "carton" while the item has several carton sizes and
+     * nobody has said which. A line with receipts keeps the size it was costed in.
+     */
+    public function hasAmbiguousUnit(): bool
+    {
+        $uom   = strtolower(trim((string) $this->uom));
+        $sizes = $this->item?->sizesOf($uom) ?? [];
+
+        if (count($sizes) < 2 || ! array_key_exists($uom, $sizes) || preg_match('/_\d+(p\d+)?$/', $uom)) {
+            return false;
+        }
+
+        return ! GoodsReceivedLine::where('invoice_line_id', $this->id)->exists()
+            && ! InvoiceEvent::query()
+                ->where('invoice_id', $this->invoice_id)
+                ->where('event_type', 'line_unit_confirmed')
+                ->where('metadata->line_id', $this->id)
+                ->where('metadata->item_id', $this->item_id)
+                ->exists();
+    }
+
+    /**
      * Whether this line was put on hold before its item and unit were resolved.
      * Holding must not become a way to approve an unresolved line.
      */

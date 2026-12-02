@@ -1,3 +1,4 @@
+import { parseUnitKey } from '@/lib/uomKeys';
 import { useTranslate } from '@/lib/useTranslate';
 
 /** The translated unit name; units we have no translation for are shown as stored. */
@@ -6,9 +7,12 @@ export function useUomLabel() {
 
     return (uom: string | null | undefined): string => {
         if (!uom) return '';
-        const key = `uom.${uom.toLowerCase()}`;
+        const { unit, size } = parseUnitKey(uom.toLowerCase());
+        const key = `uom.${unit}`;
         const label = t(key);
 
-        return label === key ? uom : label;
+        if (label === key) return uom;
+
+        return size === null ? label : `${label} ${size}`;
     };
 }

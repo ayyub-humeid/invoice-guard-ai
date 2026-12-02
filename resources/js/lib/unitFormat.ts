@@ -19,7 +19,8 @@ export function splitUnits(
     const parts: UnitPart[] = [];
 
     const larger = Object.entries(conversions ?? {})
-        .filter(([, factor]) => Number(factor) > 1)
+        // Extra sizes (carton_24) are left out: a total does not say which size is on the shelf.
+        .filter(([uom, factor]) => Number(factor) > 1 && !/_\d+(p\d+)?$/.test(uom))
         .sort(([, a], [, b]) => Number(b) - Number(a));
 
     for (const [uom, factor] of larger) {

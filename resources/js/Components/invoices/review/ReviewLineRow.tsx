@@ -1,3 +1,4 @@
+import { router } from '@inertiajs/react';
 import { useUomLabel } from '@/lib/useUomLabel';
 import { Check, X } from 'lucide-react';
 import { ItemSearchDropdown } from '@/Components/invoices/review/ItemSearchDropdown';
@@ -5,6 +6,7 @@ import { LineRowActions } from '@/Components/invoices/review/LineRowActions';
 import { isDecided, isUnconfirmed, lineStatusRow, lineStatusVariant, receivingVariant } from '@/Components/invoices/review/lineStatus';
 import { PriceComparison } from '@/Components/invoices/review/PriceComparison';
 import { Badge } from '@/Components/ui/Badge';
+import { Select } from '@/Components/ui/Select';
 import { useTranslate } from '@/lib/useTranslate';
 import { cn } from '@/lib/utils';
 import type { LineStatus, ReviewLine } from '@/types';
@@ -34,6 +36,7 @@ export function ReviewLineRow({
     const unconfirmed = isUnconfirmed(line.status as LineStatus) || line.needs_confirmation;
     const factor = line.evidence?.uom_factor;
     const baseUom = line.evidence?.uom_to;
+    const ambiguous = line.mismatch_reason === 'uom_size_ambiguous';
 
     return (
         <tr
@@ -71,6 +74,28 @@ export function ReviewLineRow({
                         = {(line.quantity * factor).toFixed(0)} {uomLabel(baseUom)}
                     </span>
                 ) : null}
+                {canConfirmMatch && !decided && line.unit_choices.length > 0 && (
+                    <div className="mt-1" onClick={(e) => e.stopPropagation()}>
+                        {ambiguous && <span className="block text-xs font-medium text-warning">{t('review.choose_unit')}</span>}
+                        <Select
+                            aria-label={t('review.choose_unit')}
+                            className="h-8 text-xs"
+                            value={ambiguous ? '' : line.uom}
+                            onChange={(e) => router.post(
+                                `/invoices/${invoiceId}/lines/${line.id}/unit`,
+                                { uom: e.target.value },
+                                { preserveScroll: true },
+                            )}
+                        >
+                            <option value="" disabled>{t('review.choose_unit')}</option>
+                            {line.unit_choices.map(({ key, factor: size }) => (
+                                <option key={key} value={key}>
+                                    {uomLabel(key)} ({size} {uomLabel(line.item?.base_uom)})
+                                </option>
+                            ))}
+                        </Select>
+                    </div>
+                )}
             </td>
 
             <td className="px-4 py-3 align-top">

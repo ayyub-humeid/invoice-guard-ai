@@ -115,7 +115,10 @@ class PriceValidationService
             $invoice = $line->invoice;
             $factor  = $line->item?->toBaseUnits(1.0, (string) $line->uom);
 
-            if ($factor === null) {
+            if ($line->hasAmbiguousUnit()) {
+                // Guessing a size would price the line wrong, so a reviewer picks it.
+                $this->markUnpriced($line, LineStatus::UomMismatch, 'uom_size_ambiguous');
+            } elseif ($factor === null) {
                 $this->markUnpriced($line, LineStatus::UomMismatch, 'uom_conversion_missing');
             } else {
                 $this->comparePrice($line, $invoice, $factor);
@@ -128,6 +131,12 @@ class PriceValidationService
 
             return $line->status;
         });
+    }
+
+    /** Whether a status still allows the line to be re-priced. */
+    public function canReprice(LineStatus $status): bool
+    {
+        return in_array($status, self::PRICEABLE, true);
     }
 
     /** Re-check every undecided line of an item, e.g. after its unit conversions change. */

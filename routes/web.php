@@ -70,6 +70,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('invoices.lines.confirm_match')
         ->scopeBindings();
 
+    Route::post('/invoices/{invoice}/lines/{line}/unit', [InvoiceReviewController::class, 'chooseUnit'])
+        ->name('invoices.lines.unit')
+        ->scopeBindings();
+
     // ── Session 11: approval (financial, no stock effect) ──
     // scopeBindings: {line} must belong to {invoice}, otherwise 404.
     Route::post('/invoices/{invoice}/lines/{line}/approve', [InvoiceApprovalController::class, 'approve'])
@@ -85,6 +89,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('invoices.approve_all_matched');
 
     // ── Session 11: receiving (physical, posts to stock) ──
+    Route::get('/invoices/{invoice}/receive', [InvoiceReceivingController::class, 'create'])
+        ->name('invoices.receive.create');
     Route::post('/invoices/{invoice}/receive', [InvoiceReceivingController::class, 'store'])
         ->name('invoices.receive');
 
