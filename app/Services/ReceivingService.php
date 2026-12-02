@@ -179,6 +179,56 @@ class ReceivingService
     }
 
     /**
+     * Every line as the receiving screen needs it, including why a line cannot
+     * be received. The same rules are enforced again when the receipt posts.
+     *
+     * @return Collection<int,array<string,mixed>>
+     */
+    public function formLines(Invoice $invoice): Collection
+    {
+        $lines = $invoice->lines()->with('item')->orderBy('id')->get();
+
+        $received = GoodsReceivedLine::whereIn('invoice_line_id', $lines->modelKeys())
+            ->groupBy('invoice_line_id')
+            ->selectRaw('invoice_line_id, SUM(received_base) AS received')
+            ->pluck('received', 'invoice_line_id');
+
+        return $lines->map(function (InvoiceLine $line) use ($received): array {
+            $item   = $line->item;
+            $factor = $item?->toBaseUnits(1.0, (string) $line->uom);
+
+            return [
+                'id'               => $line->id,
+                'raw_item_text'    => $line->raw_item_text,
+                'item_name'        => $item?->name,
+                'uom'              => $line->uom,
+                'base_uom'         => $item?->base_uom,
+                'conversions'      => $item?->uom_conversions,
+                'factor'           => $factor,
+                'invoiced_qty'     => (float) $line->quantity,
+                'invoiced_base'    => $factor === null ? null : round((float) $line->quantity * $factor, 4),
+                'received_base'    => (float) ($received[$line->id] ?? 0),
+                'receiving_status' => $this->lineReceivingStatus($line),
+                'blocked'          => match (true) {
+                    $item === null                                    => 'unresolved',
+                    ! in_array($line->status, self::RECEIVABLE, true) => 'status',
+                    $factor === null                                  => 'no_conversion',
+                    default                                           => null,
+                },
+            ];
+        });
+    }
+
+    /** Whether any line has a confirmed item in a status that may be received. */
+    public function hasReceivableLines(Invoice $invoice): bool
+    {
+        return $invoice->lines()
+            ->whereNotNull('item_id')
+            ->whereIn('status', array_map(fn (LineStatus $status) => $status->value, self::RECEIVABLE))
+            ->exists();
+    }
+
+    /**
      * Derived per-line receiving status. There is no stored column.
      * Compared in base units, so loose units count exactly.
      *
