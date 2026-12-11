@@ -41,6 +41,9 @@ class ItemMatchingService
     /** At or above this score the match is trusted without human review. */
     private const AUTO_ACCEPT = 0.85;
 
+    /** Score given to a catalog name found whole inside the invoice text: review, not auto-accept. */
+    private const CONTAINED_CONFIDENCE = 0.80;
+
     /** Human-confirmed aliases: trusted, but flagged as not machine-certain. */
     private const HUMAN_CONFIRMED_CONFIDENCE = 0.95;
 
@@ -131,7 +134,9 @@ class ItemMatchingService
             return MatchResult::matched((int) $embedding->id, (float) $embedding->sim, 'embedding');
         }
 
-        $best = $this->bestOf($fuzzy, $embedding);
+        // Step 4: the catalog name appears whole inside the invoice text
+        // ("Olive Oil 1L - carton (12 bottles)"). Always human-reviewed, never auto-accepted.
+        $best = $this->bestOf($this->bestOf($fuzzy, $embedding), $this->containedCandidate($rawText));
         if ($best !== null && $best->sim > self::FLOOR) {
             return MatchResult::review((int) $best->id, (float) $best->sim, $best->method);
         }
@@ -262,6 +267,28 @@ class ItemMatchingService
         return $row === null
             ? null
             : (object) ['id' => $row->id, 'sim' => (float) $row->sim, 'method' => 'fuzzy'];
+    }
+
+    private function containedCandidate(string $rawText): ?object
+    {
+        if (trim($rawText) === '') {
+            return null;
+        }
+
+        // Longest name wins so "Olive Oil 1L" beats "Olive Oil" when both are contained.
+        $row = DB::selectOne(
+            'SELECT id
+               FROM items
+              WHERE char_length(name) >= 3
+                AND word_similarity(name, ?) >= 0.999
+           ORDER BY char_length(name) DESC
+              LIMIT 1',
+            [$rawText],
+        );
+
+        return $row === null
+            ? null
+            : (object) ['id' => $row->id, 'sim' => self::CONTAINED_CONFIDENCE, 'method' => 'contained'];
     }
 
     private function embeddingCandidate(string $rawText): ?object

@@ -112,7 +112,7 @@ function PipelineBar({ pipeline, t }: { pipeline: Props['pipeline']; t: (k: stri
 
 export default function Dashboard({ stats, pipeline, recentInvoices }: Props) {
     const t = useTranslate();
-    const { locale } = usePage<PageProps>().props;
+    const { locale, auth } = usePage<PageProps>().props;
 
     const quickActions = [
         { href: '/invoices', label: t('dashboard.upload_invoices'), icon: Upload },
@@ -126,6 +126,16 @@ export default function Dashboard({ stats, pipeline, recentInvoices }: Props) {
             <Head title={t('dashboard.title')} />
 
             <div className="space-y-6">
+                {/* ── Welcome header ── */}
+                <div>
+                    <h1 className="text-xl font-bold text-primary">
+                        {t('dashboard.welcome', { name: auth.user.name })}
+                    </h1>
+                    <p className="mt-1 text-sm text-secondary">
+                        {t('dashboard.welcome_desc')}
+                    </p>
+                </div>
+
                 {/* ── Stat cards ── */}
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <StatCard

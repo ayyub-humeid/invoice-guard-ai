@@ -1,18 +1,22 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
+import { FileCheck, Package, ShieldCheck } from 'lucide-react';
 import { Button } from '@/Components/ui/Button';
 import { Input } from '@/Components/ui/Input';
 import { Label } from '@/Components/ui/Label';
 import { useTranslate } from '@/lib/useTranslate';
 import { LanguageToggle } from '@/Components/LanguageToggle';
 import { FlashMessage } from '@/Components/FlashMessage';
-import {
-    Card, CardContent, CardDescription, CardHeader, CardTitle,
-} from '@/Components/ui/Card';
 import type { PageProps } from '@/types';
 
 interface Props extends PageProps {
     status?: string;
 }
+
+const features = [
+    { key: 'feature_match', icon: FileCheck },
+    { key: 'feature_flag', icon: ShieldCheck },
+    { key: 'feature_track', icon: Package },
+] as const;
 
 export default function ForgotPassword({ status, flash }: Props) {
     const t = useTranslate();
@@ -26,75 +30,120 @@ export default function ForgotPassword({ status, flash }: Props) {
     };
 
     return (
-        <div className="min-h-screen flex flex-col md:flex-row rtl:flex-row-reverse bg-surface-nav text-on-nav overflow-hidden relative">
-            <Head title={`${t('auth.forgot_password') || 'Forgot Password'} - Invoice Guard`} />
+        <div className="flex min-h-screen flex-col lg:flex-row rtl:lg:flex-row-reverse">
+            <Head title={`${t('auth.forgot_password')} — Invoice Guard`} />
             <FlashMessage flash={flash} />
 
-            <div className="absolute top-4 end-4 z-50 bg-surface-raised rounded-md shadow-sm">
-                <LanguageToggle />
-            </div>
+            {/* ── Brand panel ── */}
+            <div className="relative flex flex-col justify-between overflow-hidden bg-surface-nav px-6 py-8 lg:w-[46%] lg:px-12 lg:py-16">
+                <svg
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.04]"
+                    preserveAspectRatio="none"
+                    viewBox="0 0 800 800"
+                >
+                    <line x1="0" y1="200" x2="800" y2="200" stroke="#D4A056" strokeWidth="1" />
+                    <line x1="0" y1="400" x2="800" y2="400" stroke="#D4A056" strokeWidth="1" />
+                    <line x1="0" y1="600" x2="800" y2="600" stroke="#D4A056" strokeWidth="1" />
+                    <line x1="200" y1="0" x2="200" y2="800" stroke="#D4A056" strokeWidth="1" />
+                    <line x1="400" y1="0" x2="400" y2="800" stroke="#D4A056" strokeWidth="1" />
+                    <line x1="600" y1="0" x2="600" y2="800" stroke="#D4A056" strokeWidth="1" />
+                </svg>
 
-            {/* ── Left Side (Brand Message) ── */}
-            <div className="hidden md:flex md:w-1/2 flex-col justify-center p-12 bg-surface-nav">
-                <div className="max-w-md space-y-6">
-                    <h1 className="text-4xl font-bold tracking-tight text-white leading-tight">
-                        {t('auth.hero_title') || t('app.Welcome to Invoice Guard')}
-                    </h1>
-                    <p className="text-lg text-on-nav opacity-90 leading-relaxed">
-                        {t('auth.hero_desc') || t('app.Your intelligent partner for invoice and contract management.')}
-                    </p>
+                <div className="relative z-10">
+                    <div className="mb-10 lg:mb-16">
+                        <span className="text-xl font-bold tracking-tight lg:text-2xl">
+                            <span className="text-white">Invoice</span>
+                            <span className="mx-1.5 text-[8px] align-middle text-gold">●</span>
+                            <span className="text-gold">Guard</span>
+                        </span>
+                    </div>
+
+                    <div className="max-w-md space-y-5">
+                        <h1 className="text-3xl font-bold leading-tight tracking-[-0.02em] text-white lg:text-[2.75rem] lg:leading-[1.15]">
+                            {t('auth.hero_title')}
+                        </h1>
+                        <p className="text-base leading-relaxed text-on-nav/80 lg:text-lg">
+                            {t('auth.hero_desc')}
+                        </p>
+                    </div>
+
+                    <ul className="mt-10 space-y-4 lg:mt-14">
+                        {features.map(({ key, icon: Icon }) => (
+                            <li key={key} className="flex items-center gap-3">
+                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gold/15">
+                                    <Icon className="h-4 w-4 text-gold" />
+                                </span>
+                                <span className="text-sm font-medium text-on-nav/90">
+                                    {t(`auth.${key}`)}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
                 </div>
+
+                <p className="relative z-10 mt-10 hidden text-xs text-on-nav/40 lg:block">
+                    &copy; {new Date().getFullYear()} Invoice Guard
+                </p>
             </div>
 
-            {/* ── Right Side (Form) ── */}
-            <div className="flex-1 flex items-center justify-center p-6 bg-surface">
-                <div className="w-full max-w-sm">
-                    <Card className="w-full shadow-lg border-border border">
-                        <CardHeader className="space-y-2 pb-6">
-                            <CardTitle className="text-2xl text-primary font-bold text-center">
-                                {t('auth.forgot_password') || 'Forgot Password'}
-                            </CardTitle>
-                            <CardDescription className="text-center text-secondary">
-                                {t('auth.forgot_password_desc') || 'Enter your email to receive a password reset link.'}
-                            </CardDescription>
-                        </CardHeader>
+            {/* ── Form panel ── */}
+            <div className="flex flex-1 flex-col bg-surface">
+                <div className="flex justify-end px-6 py-4">
+                    <LanguageToggle />
+                </div>
 
-                        <CardContent>
-                            <form onSubmit={submit} className="space-y-4">
-                                <div className="space-y-2">
-                                    <Label htmlFor="email">{t('auth.email') || 'Email'}</Label>
-                                    <Input
-                                        id="email"
-                                        type="email"
-                                        name="email"
-                                        value={data.email}
-                                        autoFocus
-                                        onChange={(e) => setData('email', e.target.value)}
-                                        dir="ltr"
-                                        className="text-start"
-                                        required
-                                    />
-                                    {errors.email && (
-                                        <p className="text-xs text-danger mt-1">{errors.email}</p>
-                                    )}
-                                </div>
+                <div className="flex flex-1 items-center justify-center px-6 pb-12">
+                    <div className="w-full max-w-[22rem]">
+                        <div className="mb-8">
+                            <h2 className="text-2xl font-bold text-primary">
+                                {t('auth.forgot_password')}
+                            </h2>
+                            <p className="mt-1.5 text-sm text-secondary">
+                                {t('auth.forgot_password_desc')}
+                            </p>
+                        </div>
 
-                                <Button
-                                    type="submit"
-                                    className="w-full mt-6 h-10"
-                                    disabled={processing}
-                                >
-                                    {processing ? t('auth.sending') || 'Sending...' : t('auth.email_password_reset_link') || 'Email Reset Link'}
-                                </Button>
+                        {status && (
+                            <div className="mb-5 rounded-lg bg-success-bg px-4 py-3 text-sm font-medium text-success">
+                                {status}
+                            </div>
+                        )}
 
-                                <div className="text-center mt-4 text-sm text-secondary">
-                                    <a href="/login" className="text-primary hover:underline font-medium">
-                                        {t('auth.back_to_login') || 'Back to login'}
-                                    </a>
-                                </div>
-                            </form>
-                        </CardContent>
-                    </Card>
+                        <form onSubmit={submit} className="space-y-5">
+                            <div className="space-y-1.5">
+                                <Label htmlFor="email">{t('auth.email')}</Label>
+                                <Input
+                                    id="email"
+                                    type="email"
+                                    name="email"
+                                    value={data.email}
+                                    autoFocus
+                                    onChange={(e) => setData('email', e.target.value)}
+                                    dir="ltr"
+                                    className="h-11 text-start"
+                                    required
+                                />
+                                {errors.email && (
+                                    <p className="text-xs text-danger">{errors.email}</p>
+                                )}
+                            </div>
+
+                            <Button
+                                type="submit"
+                                className="h-11 w-full text-sm"
+                                disabled={processing}
+                            >
+                                {processing ? t('auth.sending') : t('auth.email_password_reset_link')}
+                            </Button>
+
+                            <p className="text-center text-sm text-secondary">
+                                <Link href="/login" className="font-semibold text-primary hover:text-gold">
+                                    {t('auth.back_to_login')}
+                                </Link>
+                            </p>
+                        </form>
+                    </div>
                 </div>
             </div>
         </div>

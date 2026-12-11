@@ -45,6 +45,9 @@ return [
         'logging_in' => 'Authenticating...',
         'hero_title' => 'Catch Vendor Overcharges',
         'hero_desc' => 'Log in to your account to reconcile invoices against contract pricing effortlessly.',
+        'feature_match' => 'Match invoices to contracts automatically',
+        'feature_flag' => 'Flag price mismatches before you pay',
+        'feature_track' => 'Track receiving and stock in real time',
         'register' => 'Register',
         'register_desc' => 'Create a new account',
         'name' => 'Name',
@@ -283,6 +286,8 @@ return [
 
     'dashboard' => [
         'title' => 'Dashboard',
+        'welcome' => 'Welcome back, :name',
+        'welcome_desc' => 'Here\'s what needs your attention today.',
         'total_invoices' => 'Total Invoices',
         'total_vendors' => 'Total Vendors',
         'total_items' => 'Total Items',
