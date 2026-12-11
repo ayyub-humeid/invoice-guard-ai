@@ -250,6 +250,7 @@ return [
         'vendor_in_use' => 'Vendor ":vendor" cannot be deleted. It has :contracts contract(s) and :invoices invoice(s), or goods received.',
         'cannot_retry' => 'An invoice with status ":status" cannot be retried.',
         'google_failed' => 'Google sign-in failed. Please try again.',
+        'google_no_account' => 'No account exists for this Google email. Ask your administrator to add you.',
         'invoice_posted_to_stock' => 'This invoice has goods received against it and cannot be deleted. Reject its lines instead.',
         'duplicate_tier' => 'Line :line has two tiers with the same minimum quantity (:qty). Each quantity must appear once.',
         'item_in_use' => 'Item ":item" cannot be deleted. It is used by :contracts contract line(s) and :invoices invoice line(s), or has stock records.',

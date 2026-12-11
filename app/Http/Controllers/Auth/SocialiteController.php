@@ -29,22 +29,17 @@ class SocialiteController extends Controller
                 ->orWhere('email', $googleUser->getEmail())
                 ->first();
 
-            if ($user) {
-                // Update google_id and avatar if missing
-                if (!$user->google_id) {
-                    $user->update([
-                        'google_id' => $googleUser->getId(),
-                        'avatar' => $googleUser->getAvatar(),
-                    ]);
-                }
-            } else {
-                $user = User::create([
-                    'name' => $googleUser->getName(),
-                    'email' => $googleUser->getEmail(),
+            // Google signs in existing accounts only; it never creates one.
+            if (! $user) {
+                return redirect('/login')->with('error', __('app.errors.google_no_account'));
+            }
+
+            // Update google_id and avatar if missing
+            if (! $user->google_id) {
+                $user->forceFill([
                     'google_id' => $googleUser->getId(),
-                    'avatar' => $googleUser->getAvatar(),
-                    'password' => null, // Password is null for OAuth users
-                ]);
+                    'avatar'    => $googleUser->getAvatar(),
+                ])->save();
             }
 
             Auth::login($user, true); // login and remember

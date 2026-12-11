@@ -217,14 +217,6 @@ export default function Login({ status, flash }: Props) {
                                 </svg>
                                 Google
                             </Button>
-
-                            {/* Register link */}
-                            <p className="text-center text-sm text-secondary">
-                                {t('auth.no_account')}{' '}
-                                <Link href="/register" className="font-semibold text-primary hover:text-gold">
-                                    {t('auth.register')}
-                                </Link>
-                            </p>
                         </form>
                     </div>
                 </div>
