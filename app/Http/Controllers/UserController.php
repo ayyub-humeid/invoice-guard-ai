@@ -2,68 +2,45 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\UserRole;
+use App\Http\Controllers\Concerns\ManagesUsers;
 use App\Http\Requests\UserRequest;
 use App\Models\User;
 use App\Services\UserService;
-use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 use Inertia\Response;
 
+/** A company admin managing their own employees. */
 class UserController extends Controller
 {
+    use ManagesUsers;
+
     public function __construct(
         private readonly UserService $users,
     ) {}
 
     public function index(Request $request): Response
     {
-        return Inertia::render('Users/Index', [
-            'users' => $this->users->list(
-                search: $request->query('search'),
-                role: $request->query('role'),
-                status: $request->query('status'),
-            ),
-            'filters' => $request->only('search', 'role', 'status'),
-            'roles'   => array_column(UserRole::cases(), 'value'),
-        ]);
+        return $this->usersPage($request, $this->users, $request->user()->company, '/users');
     }
 
     public function store(UserRequest $request): RedirectResponse
     {
-        $this->users->create($request->user(), $request->validated());
-
-        return back()->with('success', __('app.users.created'));
+        return $this->addUser($request, $this->users, $request->user()->company);
     }
 
     public function update(UserRequest $request, User $user): RedirectResponse
     {
-        try {
-            $this->users->update($request->user(), $user, $request->validated());
-        } catch (DomainException $e) {
-            return back()->with('error', $e->getMessage());
-        }
-
-        return back()->with('success', __('app.users.updated'));
+        return $this->changeUser(fn () => $this->users->update($request->user(), $user, $request->validated()), 'updated');
     }
 
     public function deactivate(Request $request, User $user): RedirectResponse
     {
-        try {
-            $this->users->deactivate($request->user(), $user);
-        } catch (DomainException $e) {
-            return back()->with('error', $e->getMessage());
-        }
-
-        return back()->with('success', __('app.users.deactivated'));
+        return $this->changeUser(fn () => $this->users->deactivate($request->user(), $user), 'deactivated');
     }
 
-    public function activate(User $user): RedirectResponse
+    public function activate(Request $request, User $user): RedirectResponse
     {
-        $this->users->activate($user);
-
-        return back()->with('success', __('app.users.activated'));
+        return $this->changeUser(fn () => $this->users->activate($request->user(), $user), 'activated');
     }
 }

@@ -11,5 +11,5 @@ use Illuminate\Support\Facades\Broadcast;
  * Only users of the company that owns the invoice may subscribe.
  */
 Broadcast::channel('invoices.{invoiceId}', function ($user, $invoiceId) {
-    return CompanyContext::runFor($user->company_id, fn () => Invoice::whereKey($invoiceId)->exists());
+    return $user->company_id !== null && CompanyContext::runFor($user->company_id, fn () => Invoice::whereKey($invoiceId)->exists());
 });

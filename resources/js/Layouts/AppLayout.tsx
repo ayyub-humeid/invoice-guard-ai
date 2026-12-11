@@ -3,7 +3,7 @@ import { FlashMessage } from '@/Components/FlashMessage';
 import { cn } from '@/lib/utils';
 import { useTranslate } from '@/lib/useTranslate';
 import { LanguageToggle } from '@/Components/LanguageToggle';
-import { Package, Users, FileText, LayoutDashboard, Receipt, Archive, Layers, UserCog, LogOut, User as UserIcon, ClipboardCheck } from 'lucide-react';
+import { Package, Users, FileText, LayoutDashboard, Receipt, Archive, Layers, UserCog, Building2, LogOut, User as UserIcon, ClipboardCheck } from 'lucide-react';
 import type { PageProps } from '@/types';
 import { Button } from '@/Components/ui/Button';
 import { useState, useRef, useEffect } from 'react';
@@ -34,7 +34,7 @@ export default function AppLayout({ children, title }: AppLayoutProps) {
     // A review page lives under /invoices but belongs to the Review Center.
     const reviewPage = /^\/invoices\/\d+\/review/.test(currentPath);
 
-    const navItems = [
+    const companyNav = [
         { href: '/dashboard', label: t('nav.dashboard') || 'Dashboard', icon: LayoutDashboard },
         { href: '/invoices', label: t('nav.invoices') || 'Invoices', icon: Receipt, active: !reviewPage && currentPath.startsWith('/invoices') },
         { href: '/review-center', label: t('nav.review_center'), icon: ClipboardCheck, active: reviewPage || currentPath.startsWith('/review-center') },
@@ -45,6 +45,10 @@ export default function AppLayout({ children, title }: AppLayoutProps) {
         { href: '/inventory', label: t('nav.inventory') || 'Inventory', icon: Archive },
         ...(auth.user.role === 'admin' ? [{ href: '/users', label: t('nav.users'), icon: UserCog }] : []),
     ];
+    // The super admin has no company, so none of the company pages.
+    const navItems = auth.user.role === 'super_admin'
+        ? [{ href: '/companies', label: t('nav.companies'), icon: Building2, active: currentPath.startsWith('/companies') }]
+        : companyNav;
 
     return (
         <div className="flex min-h-screen rtl:flex-row-reverse bg-surface">

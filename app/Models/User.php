@@ -8,7 +8,6 @@ use App\Tenancy\CompanyContext;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -28,17 +27,16 @@ class User extends Authenticatable
         return $this->belongsTo(Company::class);
     }
 
-    /** The explicit form of the tenant scope, for user management. */
-    public function scopeInCurrentCompany(Builder $query): void
+    public function isSuperAdmin(): bool
     {
-        $query->where('company_id', CompanyContext::id());
+        return $this->role === UserRole::SuperAdmin;
     }
 
     /** `{user}` in a URL only ever resolves inside the signed-in company. */
     public function resolveRouteBindingQuery($query, $value, $field = null)
     {
         return parent::resolveRouteBindingQuery($query, $value, $field)
-            ->where('company_id', CompanyContext::id());
+            ->where('company_id', CompanyContext::id() ?? 0);
     }
 
     public function isActive(): bool

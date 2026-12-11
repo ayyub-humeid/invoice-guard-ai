@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Auth\SocialiteController;
 use App\Http\Controllers\BatchController;
+use App\Http\Controllers\CompanyController;
+use App\Http\Controllers\CompanyUserController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ContractController;
 use App\Http\Controllers\InventoryController;
@@ -14,6 +16,7 @@ use App\Http\Controllers\ReviewCenterController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VendorController;
 use App\Http\Middleware\SetLocale;
+use App\Models\User;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -32,7 +35,31 @@ Route::get('/language/{locale}', function ($locale) {
 Route::get('/auth/google', [SocialiteController::class, 'redirect'])->name('google.login');
 Route::get('/auth/google/callback', [SocialiteController::class, 'callback']);
 
+// `{member}` is a user reached through their company, never on their own.
+Route::bind('member', fn (string $id, $route) => User::where('company_id', $route->originalParameter('company'))->findOrFail($id));
+
 Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/profile/settings', function () {
+        return Inertia::render('Profile/Settings');
+    })->name('profile.settings');
+});
+
+// ── Platform (super admin): companies and their users, no company data ──
+Route::middleware(['auth', 'verified', 'can:manage-platform'])->group(function () {
+    Route::get('/companies', [CompanyController::class, 'index'])->name('companies.index');
+    Route::post('/companies', [CompanyController::class, 'store'])->name('companies.store');
+
+    Route::prefix('/companies/{company}/users')->whereNumber(['company', 'member'])->group(function () {
+        Route::get('/', [CompanyUserController::class, 'index'])->name('companies.users.index');
+        Route::post('/', [CompanyUserController::class, 'store'])->name('companies.users.store');
+        Route::put('/{member}', [CompanyUserController::class, 'update'])->name('companies.users.update');
+        Route::post('/{member}/deactivate', [CompanyUserController::class, 'deactivate'])->name('companies.users.deactivate');
+        Route::post('/{member}/activate', [CompanyUserController::class, 'activate'])->name('companies.users.activate');
+    });
+});
+
+// ── Everything inside a company ──
+Route::middleware(['auth', 'verified', 'company'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
     // ── Employees (admin only) ──
@@ -114,7 +141,4 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
     Route::get('/inventory/{item}', [InventoryController::class, 'show'])->name('inventory.show');
 
-    Route::get('/profile/settings', function () {
-        return Inertia::render('Profile/Settings');
-    })->name('profile.settings');
 });

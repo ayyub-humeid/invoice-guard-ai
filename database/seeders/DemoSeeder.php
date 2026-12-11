@@ -28,6 +28,8 @@ use Illuminate\Database\Seeder;
  */
 class DemoSeeder extends Seeder
 {
+    private const SUPER_ADMIN = 'super@demo.test';
+
     public function run(): void
     {
         if (! app()->environment(['local', 'testing'])) {
@@ -47,6 +49,11 @@ class DemoSeeder extends Seeder
             });
         }
 
+        User::firstOrCreate(
+            ['email' => self::SUPER_ADMIN],
+            ['name' => 'Super Admin', 'role' => UserRole::SuperAdmin, 'password' => 'password'],
+        );
+
         $this->printSummary();
     }
 
@@ -63,6 +70,7 @@ class DemoSeeder extends Seeder
 
     private function printSummary(): void
     {
+        $this->command?->info('Super admin sign-in: '.self::SUPER_ADMIN);
         $this->command?->table(
             ['Company', 'Admin sign-in', 'Users', 'Vendors', 'Items', 'Contracts'],
             Company::orderBy('id')->get()->map(fn (Company $company) => CompanyContext::runFor($company->id, fn () => [

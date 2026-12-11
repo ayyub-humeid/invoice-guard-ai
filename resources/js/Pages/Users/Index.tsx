@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import AppLayout from '@/Layouts/AppLayout';
 import { Badge } from '@/Components/ui/Badge';
 import { Button } from '@/Components/ui/Button';
@@ -10,7 +10,7 @@ import { Label } from '@/Components/ui/Label';
 import { Pagination } from '@/Components/ui/Pagination';
 import { Select } from '@/Components/ui/Select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/Table';
-import { Pencil, Plus, Search, UserCheck, UserX } from 'lucide-react';
+import { ArrowLeft, Pencil, Plus, Search, UserCheck, UserX } from 'lucide-react';
 import { useTranslate } from '@/lib/useTranslate';
 import type { Employee, PageProps, PaginatedData, UserRole } from '@/types';
 
@@ -19,14 +19,21 @@ type Filters = { search?: string; role?: string; status?: string };
 interface Props extends PageProps {
     users: PaginatedData<Employee>;
     filters: Filters;
+    /** Every role a company user can have, for the filter. */
     roles: UserRole[];
+    /** The roles this person may give. */
+    assignableRoles: UserRole[];
+    canManageAdmins: boolean;
+    /** Set when the super admin is looking at one company. */
+    company: { id: number; name: string } | null;
+    baseUrl: string;
 }
 
 type EmployeeForm = { name: string; email: string; role: UserRole; password: string };
 
 const emptyForm: EmployeeForm = { name: '', email: '', role: 'warehouse', password: '' };
 
-export default function UsersIndex({ users, filters, roles }: Props) {
+export default function UsersIndex({ users, filters, roles, assignableRoles, canManageAdmins, company, baseUrl }: Props) {
     const t = useTranslate();
     const { auth } = usePage<PageProps>().props;
     const [dialogOpen, setDialogOpen] = useState(false);
@@ -35,12 +42,16 @@ export default function UsersIndex({ users, filters, roles }: Props) {
 
     const form = useForm<EmployeeForm>({ ...emptyForm });
     const isSelf = editing?.id === auth.user.id;
+    const title = company?.name ?? t('users.title');
+    // Another admin's account belongs to the super admin.
+    const canManage = (employee: Employee) =>
+        canManageAdmins || employee.role !== 'admin' || employee.id === auth.user.id;
 
     const applyFilter = (change: Filters) => {
         const next = { ...filters, ...change };
 
         router.get(
-            '/users',
+            baseUrl,
             { search: next.search || undefined, role: next.role || undefined, status: next.status || undefined },
             { preserveState: true, replace: true },
         );
@@ -62,30 +73,37 @@ export default function UsersIndex({ users, filters, roles }: Props) {
         const options = { onSuccess: () => setDialogOpen(false), preserveScroll: true };
 
         if (editing) {
-            form.put(`/users/${editing.id}`, options);
+            form.put(`${baseUrl}/${editing.id}`, options);
         } else {
-            form.post('/users', options);
+            form.post(baseUrl, options);
         }
     };
 
     const deactivate = () => {
         if (!deactivating) return;
-        router.post(`/users/${deactivating.id}/deactivate`, {}, {
+        router.post(`${baseUrl}/${deactivating.id}/deactivate`, {}, {
             onFinish: () => setDeactivating(null),
             preserveScroll: true,
         });
     };
 
     const activate = (employee: Employee) => {
-        router.post(`/users/${employee.id}/activate`, {}, { preserveScroll: true });
+        router.post(`${baseUrl}/${employee.id}/activate`, {}, { preserveScroll: true });
     };
 
     const fieldError = (message?: string) =>
         message ? <p className="mt-1 text-xs text-danger">{message}</p> : null;
 
     return (
-        <AppLayout title={t('users.title')}>
-            <Head title={t('users.title')} />
+        <AppLayout title={title}>
+            <Head title={title} />
+
+            {company && (
+                <Link href="/companies" className="mb-3 inline-flex items-center gap-2 text-sm text-secondary hover:text-primary">
+                    <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
+                    {t('companies.title')}
+                </Link>
+            )}
 
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-3">
@@ -165,41 +183,45 @@ export default function UsersIndex({ users, filters, roles }: Props) {
                                         </Badge>
                                     </TableCell>
                                     <TableCell>
-                                        <div className="flex gap-1">
-                                            <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                onClick={() => openDialog(employee)}
-                                                aria-label={t('edit')}
-                                                title={t('edit')}
-                                            >
-                                                <Pencil className="h-4 w-4" />
-                                            </Button>
-                                            {employee.deactivated_at ? (
+                                        {canManage(employee) ? (
+                                            <div className="flex gap-1">
                                                 <Button
                                                     variant="ghost"
                                                     size="icon"
-                                                    onClick={() => activate(employee)}
-                                                    aria-label={t('users.activate')}
-                                                    title={t('users.activate')}
+                                                    onClick={() => openDialog(employee)}
+                                                    aria-label={t('edit')}
+                                                    title={t('edit')}
                                                 >
-                                                    <UserCheck className="h-4 w-4" />
+                                                    <Pencil className="h-4 w-4" />
                                                 </Button>
-                                            ) : (
-                                                employee.id !== auth.user.id && (
+                                                {employee.deactivated_at ? (
                                                     <Button
                                                         variant="ghost"
                                                         size="icon"
-                                                        onClick={() => setDeactivating(employee)}
-                                                        aria-label={t('users.deactivate')}
-                                                        title={t('users.deactivate')}
-                                                        className="text-danger hover:text-danger"
+                                                        onClick={() => activate(employee)}
+                                                        aria-label={t('users.activate')}
+                                                        title={t('users.activate')}
                                                     >
-                                                        <UserX className="h-4 w-4" />
+                                                        <UserCheck className="h-4 w-4" />
                                                     </Button>
-                                                )
-                                            )}
-                                        </div>
+                                                ) : (
+                                                    employee.id !== auth.user.id && (
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            onClick={() => setDeactivating(employee)}
+                                                            aria-label={t('users.deactivate')}
+                                                            title={t('users.deactivate')}
+                                                            className="text-danger hover:text-danger"
+                                                        >
+                                                            <UserX className="h-4 w-4" />
+                                                        </Button>
+                                                    )
+                                                )}
+                                            </div>
+                                        ) : (
+                                            <span className="text-xs text-muted">{t('users.protected')}</span>
+                                        )}
                                     </TableCell>
                                 </TableRow>
                             ))
@@ -249,7 +271,7 @@ export default function UsersIndex({ users, filters, roles }: Props) {
                                 onChange={(e) => form.setData('role', e.target.value as UserRole)}
                                 className="mt-1"
                             >
-                                {roles.map((role) => (
+                                {(isSelf && editing ? [editing.role] : assignableRoles).map((role) => (
                                     <option key={role} value={role}>{t(`users.roles.${role}`)}</option>
                                 ))}
                             </Select>

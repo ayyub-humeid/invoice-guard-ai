@@ -3,6 +3,7 @@
 return [
     // ── Navigation ──
     'nav' => [
+        'companies' => 'الشركات',
         'users' => 'المستخدمون',
         'vendors' => 'الموردون',
         'items' => 'المنتجات',
@@ -223,6 +224,7 @@ return [
 
     // ── Messages shown when an action is refused ──
     'errors' => [
+        'user_admin_protected' => 'تعديل حساب مدير آخر متاح لمدير المنصة فقط.',
         'user_own_role' => 'لا يمكنك تغيير دورك. اطلب ذلك من مدير آخر.',
         'user_own_account' => 'لا يمكنك تعطيل حسابك.',
         'account_deactivated' => 'هذا الحساب معطّل. تواصل مع مدير النظام.',
@@ -598,6 +600,7 @@ return [
 
     // ── Employees ──
     'users' => [
+        'protected' => 'يديره مدير المنصة',
         'title' => 'المستخدمون',
         'create' => 'إضافة موظف',
         'edit' => 'تعديل الموظف',
@@ -622,10 +625,23 @@ return [
         'deactivated' => 'تم تعطيل الحساب.',
         'activated' => 'تمت إعادة تفعيل الحساب.',
         'roles' => [
+            'super_admin' => 'مدير المنصة',
             'admin' => 'مدير النظام',
             'finance' => 'المالية',
             'procurement' => 'المشتريات',
             'warehouse' => 'المستودع',
         ],
+    ],
+
+    // ── Platform ──
+    'companies' => [
+        'title' => 'الشركات',
+        'create' => 'إضافة شركة',
+        'name' => 'اسم الشركة',
+        'users' => 'المستخدمون',
+        'admins' => 'المدراء النشطون',
+        'manage' => 'إدارة المستخدمين',
+        'first_admin' => 'المدير الأول',
+        'created' => 'تمت إضافة الشركة ومديرها.',
     ],
 ];

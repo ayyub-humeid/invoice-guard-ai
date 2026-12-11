@@ -38,6 +38,7 @@ class UserFactory extends Factory
         ];
     }
 
+    public function superAdmin(): static  { return $this->state(['role' => UserRole::SuperAdmin, 'company_id' => null]); }
     public function admin(): static       { return $this->state(['role' => UserRole::Admin]); }
     public function finance(): static     { return $this->state(['role' => UserRole::Finance]); }
     public function procurement(): static { return $this->state(['role' => UserRole::Procurement]); }

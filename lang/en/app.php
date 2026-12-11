@@ -3,6 +3,7 @@
 return [
     // ── Navigation ──
     'nav' => [
+        'companies' => 'Companies',
         'users' => 'Users',
         'vendors' => 'Vendors',
         'items' => 'Items',
@@ -224,6 +225,7 @@ return [
 
     // ── Messages shown when an action is refused ──
     'errors' => [
+        'user_admin_protected' => 'Only the super admin can change another admin account.',
         'user_own_role' => 'You cannot change your own role. Ask another admin.',
         'user_own_account' => 'You cannot deactivate your own account.',
         'account_deactivated' => 'This account is deactivated. Contact your admin.',
@@ -600,6 +602,7 @@ return [
 
     // ── Employees ──
     'users' => [
+        'protected' => 'Managed by super admin',
         'title' => 'Users',
         'create' => 'Add Employee',
         'edit' => 'Edit Employee',
@@ -624,10 +627,23 @@ return [
         'deactivated' => 'Account deactivated.',
         'activated' => 'Account reactivated.',
         'roles' => [
+            'super_admin' => 'Super admin',
             'admin' => 'Admin',
             'finance' => 'Finance',
             'procurement' => 'Procurement',
             'warehouse' => 'Warehouse',
         ],
+    ],
+
+    // ── Platform ──
+    'companies' => [
+        'title' => 'Companies',
+        'create' => 'Add Company',
+        'name' => 'Company name',
+        'users' => 'Users',
+        'admins' => 'Active admins',
+        'manage' => 'Manage users',
+        'first_admin' => 'First admin',
+        'created' => 'Company and its admin added.',
     ],
 ];
