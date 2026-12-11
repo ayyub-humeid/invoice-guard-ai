@@ -1,9 +1,9 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { FlashMessage } from '@/Components/FlashMessage';
 import { cn } from '@/lib/utils';
 import { useTranslate } from '@/lib/useTranslate';
 import { LanguageToggle } from '@/Components/LanguageToggle';
-import { Package, Users, FileText, LayoutDashboard, Receipt, Archive, Layers, UserCog, Building2, LogOut, User as UserIcon, ClipboardCheck } from 'lucide-react';
+import { Package, Users, FileText, LayoutDashboard, Receipt, Archive, Layers, UserCog, Building2, Eye, LogOut, User as UserIcon, ClipboardCheck } from 'lucide-react';
 import type { PageProps } from '@/types';
 import { Button } from '@/Components/ui/Button';
 import { useState, useRef, useEffect } from 'react';
@@ -45,10 +45,12 @@ export default function AppLayout({ children, title }: AppLayoutProps) {
         { href: '/inventory', label: t('nav.inventory') || 'Inventory', icon: Archive },
         ...(auth.user.role === 'admin' ? [{ href: '/users', label: t('nav.users'), icon: UserCog }] : []),
     ];
-    // The super admin has no company, so none of the company pages.
-    const navItems = auth.user.role === 'super_admin'
-        ? [{ href: '/companies', label: t('nav.companies'), icon: Building2, active: currentPath.startsWith('/companies') }]
-        : companyNav;
+    // The super admin has company pages only while viewing a company.
+    const platformNav = [{ href: '/companies', label: t('nav.companies'), icon: Building2, active: currentPath.startsWith('/companies') }];
+    let navItems = companyNav;
+    if (auth.user.role === 'super_admin') {
+        navItems = auth.viewing ? [...platformNav, ...companyNav] : platformNav;
+    }
 
     return (
         <div className="flex min-h-screen rtl:flex-row-reverse bg-surface">
@@ -130,6 +132,18 @@ export default function AppLayout({ children, title }: AppLayoutProps) {
                         </div>
                     </div>
                 </header>
+
+                {auth.viewing && (
+                    <div role="status" className="flex flex-wrap items-center justify-between gap-3 border-b border-warning/40 bg-warning-bg px-6 py-2 text-sm text-primary">
+                        <span className="flex items-center gap-2">
+                            <Eye className="h-4 w-4 shrink-0 text-warning" />
+                            {t('companies.viewing', { name: auth.viewing.name })}
+                        </span>
+                        <Button variant="outline" size="sm" onClick={() => router.delete('/company-view')}>
+                            {t('companies.leave')}
+                        </Button>
+                    </div>
+                )}
 
                 {/* Page content */}
                 <div className="p-6 flex-1">

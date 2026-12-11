@@ -225,7 +225,8 @@ export interface FlashMessages {
 export type PageProps<T extends Record<string, unknown> = Record<string, unknown>> = T & {
     auth: {
         user: User;
-        can: { manageCatalog: boolean };
+        can: { write: boolean; manageCatalog: boolean };
+        viewing: { id: number; name: string } | null;
     };
     flash: FlashMessages;
     translations: Record<string, any>;

@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Company;
+use App\Tenancy\CompanyContext;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -21,7 +23,12 @@ class HandleInertiaRequests extends Middleware
                     'has_password' => $user->password !== null,
                 ]) : null,
                 // What the pages may offer; the routes enforce it.
+                'viewing' => $user?->isSuperAdmin() && CompanyContext::id()
+                    ? Company::find(CompanyContext::id())?->only('id', 'name')
+                    : null,
                 'can' => [
+                    // False for a super admin: they only ever look.
+                    'write' => $user !== null && ! $user->isSuperAdmin(),
                     'manageCatalog' => $user?->can('manage-catalog') ?? false,
                 ],
             ],

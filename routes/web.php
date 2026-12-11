@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\SocialiteController;
 use App\Http\Controllers\BatchController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\CompanyUserController;
+use App\Http\Controllers\CompanyViewController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ContractController;
 use App\Http\Controllers\InventoryController;
@@ -48,6 +49,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 Route::middleware(['auth', 'verified', 'can:manage-platform'])->group(function () {
     Route::get('/companies', [CompanyController::class, 'index'])->name('companies.index');
     Route::post('/companies', [CompanyController::class, 'store'])->name('companies.store');
+    Route::post('/companies/{company}/view', [CompanyViewController::class, 'store'])
+        ->whereNumber('company')->name('companies.view');
+    Route::delete('/company-view', [CompanyViewController::class, 'destroy'])->name('companies.leave');
 
     Route::prefix('/companies/{company}/users')->whereNumber(['company', 'member'])->group(function () {
         Route::get('/', [CompanyUserController::class, 'index'])->name('companies.users.index');

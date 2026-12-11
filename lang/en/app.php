@@ -225,6 +225,7 @@ return [
 
     // ── Messages shown when an action is refused ──
     'errors' => [
+        'view_only' => 'You are viewing this company. Nothing can be changed.',
         'user_admin_protected' => 'Only the super admin can change another admin account.',
         'user_own_role' => 'You cannot change your own role. Ask another admin.',
         'user_own_account' => 'You cannot deactivate your own account.',
@@ -637,6 +638,9 @@ return [
 
     // ── Platform ──
     'companies' => [
+        'view' => 'View data',
+        'viewing' => 'Viewing :name. Read only.',
+        'leave' => 'Leave',
         'title' => 'Companies',
         'create' => 'Add Company',
         'name' => 'Company name',

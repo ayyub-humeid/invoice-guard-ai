@@ -224,6 +224,7 @@ return [
 
     // ── Messages shown when an action is refused ──
     'errors' => [
+        'view_only' => 'أنت تعرض بيانات هذه الشركة فقط، ولا يمكن تعديل أي شيء.',
         'user_admin_protected' => 'تعديل حساب مدير آخر متاح لمدير المنصة فقط.',
         'user_own_role' => 'لا يمكنك تغيير دورك. اطلب ذلك من مدير آخر.',
         'user_own_account' => 'لا يمكنك تعطيل حسابك.',
@@ -635,6 +636,9 @@ return [
 
     // ── Platform ──
     'companies' => [
+        'view' => 'عرض البيانات',
+        'viewing' => 'أنت تعرض :name. للقراءة فقط.',
+        'leave' => 'خروج',
         'title' => 'الشركات',
         'create' => 'إضافة شركة',
         'name' => 'اسم الشركة',

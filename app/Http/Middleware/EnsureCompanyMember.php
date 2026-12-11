@@ -2,16 +2,26 @@
 
 namespace App\Http\Middleware;
 
+use App\Tenancy\CompanyContext;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Company pages are for company users; the super admin has none of their data. */
+/**
+ * Company pages need a company. Its users have one; the super admin has one
+ * only while viewing it, and may then read but never write.
+ */
 class EnsureCompanyMember
 {
     public function handle(Request $request, Closure $next): Response
     {
         if (! $request->user()?->isSuperAdmin()) {
+            return $next($request);
+        }
+
+        if (CompanyContext::id() !== null) {
+            abort_unless($request->isMethodSafe(), 403, __('app.errors.view_only'));
+
             return $next($request);
         }
 

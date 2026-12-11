@@ -7,7 +7,7 @@ import { Input } from '@/Components/ui/Input';
 import { Label } from '@/Components/ui/Label';
 import { Pagination } from '@/Components/ui/Pagination';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/Components/ui/Table';
-import { Plus, Search, Users } from 'lucide-react';
+import { Eye, Plus, Search, Users } from 'lucide-react';
 import { useTranslate } from '@/lib/useTranslate';
 import type { PageProps, PaginatedData } from '@/types';
 
@@ -98,7 +98,11 @@ export default function CompaniesIndex({ companies, filters }: Props) {
                                     >
                                         {company.admins_count}
                                     </TableCell>
-                                    <TableCell className="text-end">
+                                    <TableCell className="space-x-2 text-end rtl:space-x-reverse">
+                                        <Button size="sm" onClick={() => router.post(`/companies/${company.id}/view`)}>
+                                            <Eye className="h-4 w-4" />
+                                            {t('companies.view')}
+                                        </Button>
                                         <Link
                                             href={`/companies/${company.id}/users`}
                                             className={buttonVariants({ size: 'sm', variant: 'outline' })}
