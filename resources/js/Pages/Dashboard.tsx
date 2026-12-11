@@ -156,7 +156,7 @@ export default function Dashboard({ stats, pipeline, recentInvoices }: Props) {
                         label={t('dashboard.total_overcharges')}
                         value={stats.total_overcharges > 0 ? formatAmount(stats.total_overcharges) : '0'}
                         icon={ShieldAlert}
-                        href="/review-center"
+                        href="/invoices?view=overcharged"
                         accent={stats.total_overcharges > 0 ? 'danger' : 'success'}
                     />
                     <StatCard

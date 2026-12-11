@@ -7,7 +7,7 @@ export type Filters = {
     batch_search?: string;
 };
 
-export type View = 'all' | 'action' | 'processing' | 'done';
+export type View = 'all' | 'action' | 'processing' | 'done' | 'overcharged';
 
 /** Reload the workspace with these filters, leaving empty ones out of the URL. */
 export function visitInvoices(filters: Filters) {

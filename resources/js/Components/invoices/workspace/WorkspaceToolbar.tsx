@@ -5,7 +5,7 @@ import { Input } from '@/Components/ui/Input';
 import { useTranslate } from '@/lib/useTranslate';
 import { cn } from '@/lib/utils';
 
-const views: View[] = ['all', 'action', 'processing', 'done'];
+const views: View[] = ['all', 'action', 'processing', 'done', 'overcharged'];
 
 interface Props {
     filters: Filters;

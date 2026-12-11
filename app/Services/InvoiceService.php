@@ -19,6 +19,8 @@ use Illuminate\Support\Facades\Storage;
 
 class InvoiceService
 {
+    public const OVERCHARGED = 'overcharged';
+
     /**
      * Upload multiple invoice files, optionally into a batch.
      *
@@ -103,6 +105,7 @@ class InvoiceService
                 collect(LineStatus::cases())->filter->isException()->map->value->all(),
             )])
             ->when($statuses, fn ($q) => $q->whereIn('status', $statuses))
+            ->when($view === self::OVERCHARGED, fn ($q) => $this->onlyOvercharged($q))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate($perPage)
@@ -128,7 +131,15 @@ class InvoiceService
             $counts[$view] = (int) $byStatus->only($statuses)->sum();
         }
 
+        $counts[self::OVERCHARGED] = $this->onlyOvercharged($this->filtered($search, $batch))->count();
+
         return $counts;
+    }
+
+    /** A view by money rather than by status: it spans open and posted invoices. */
+    private function onlyOvercharged(Builder $query): Builder
+    {
+        return $query->whereHas('lines', fn ($lines) => $lines->overcharged());
     }
 
     /** @return array{all:int, unassigned:int} */

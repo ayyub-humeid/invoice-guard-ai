@@ -349,6 +349,7 @@ return [
         'no_batches_found' => 'No batch matches.',
         'open_batch' => 'Batch page',
         'views' => [
+            'overcharged' => 'Overcharged',
             'all' => 'All',
             'action' => 'Needs action',
             'processing' => 'Processing',

@@ -33,7 +33,7 @@ class DashboardService
         return [
             'review_queue'       => Invoice::whereIn('status', $actionStatuses)->count(),
             'exception_lines'    => InvoiceLine::whereIn('status', $exceptionStatuses)->count(),
-            'total_overcharges'  => (int) InvoiceLine::where('variance_amount', '>', 0)->sum('variance_amount'),
+            'total_overcharges'  => (int) InvoiceLine::overcharged()->sum('variance_amount'),
             'items_in_stock'     => Item::whereHas('stockMovements')->count(),
         ];
     }

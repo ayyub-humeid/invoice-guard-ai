@@ -348,6 +348,7 @@ return [
         'no_batches_found' => 'لا توجد دفعة مطابقة.',
         'open_batch' => 'صفحة الدفعة',
         'views' => [
+            'overcharged' => 'زيادات',
             'all' => 'الكل',
             'action' => 'تحتاج إجراء',
             'processing' => 'قيد المعالجة',

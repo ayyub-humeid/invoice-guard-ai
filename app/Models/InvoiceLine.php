@@ -160,4 +160,10 @@ class InvoiceLine extends Model
     {
         return $this->belongsTo(Item::class);
     }
+
+    /** Billed above the contract price. The dashboard total and its list share this. */
+    public function scopeOvercharged(\Illuminate\Database\Eloquent\Builder $query): void
+    {
+        $query->where('variance_amount', '>', 0);
+    }
 }
