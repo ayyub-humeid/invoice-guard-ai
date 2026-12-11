@@ -34,6 +34,10 @@ class SocialiteController extends Controller
                 return redirect('/login')->with('error', __('app.errors.google_no_account'));
             }
 
+            if (! $user->isActive()) {
+                return redirect('/login')->with('error', __('app.errors.account_deactivated'));
+            }
+
             // Update google_id and avatar if missing
             if (! $user->google_id) {
                 $user->forceFill([

@@ -11,6 +11,7 @@ use App\Http\Controllers\InvoiceReceivingController;
 use App\Http\Controllers\InvoiceReviewController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\ReviewCenterController;
+use App\Http\Controllers\UserController;
 use App\Http\Controllers\VendorController;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
@@ -33,6 +34,16 @@ Route::get('/auth/google/callback', [SocialiteController::class, 'callback']);
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+
+    // ── Employees (admin only) ──
+    Route::middleware('can:manage-users')->group(function () {
+        Route::resource('users', UserController::class)
+            ->only(['index', 'store', 'update']);
+        Route::post('/users/{user}/deactivate', [UserController::class, 'deactivate'])
+            ->name('users.deactivate');
+        Route::post('/users/{user}/activate', [UserController::class, 'activate'])
+            ->name('users.activate');
+    });
 
     Route::resource('vendors', VendorController::class)
         ->only(['index', 'store', 'update', 'destroy']);

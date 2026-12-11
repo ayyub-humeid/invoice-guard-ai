@@ -1,7 +1,18 @@
+export type UserRole = 'admin' | 'finance' | 'procurement' | 'warehouse';
+
+export interface Employee {
+    id: number;
+    name: string;
+    email: string;
+    role: UserRole;
+    deactivated_at: string | null;
+}
+
 export interface User {
     id: number;
     name: string;
     email: string;
+    role: UserRole;
     two_factor_confirmed_at: string | null;
     has_password: boolean;
 }

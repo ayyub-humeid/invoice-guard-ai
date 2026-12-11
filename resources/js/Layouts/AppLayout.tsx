@@ -3,7 +3,7 @@ import { FlashMessage } from '@/Components/FlashMessage';
 import { cn } from '@/lib/utils';
 import { useTranslate } from '@/lib/useTranslate';
 import { LanguageToggle } from '@/Components/LanguageToggle';
-import { Package, Users, FileText, LayoutDashboard, Receipt, Archive, Layers, LogOut, User as UserIcon, ClipboardCheck } from 'lucide-react';
+import { Package, Users, FileText, LayoutDashboard, Receipt, Archive, Layers, UserCog, LogOut, User as UserIcon, ClipboardCheck } from 'lucide-react';
 import type { PageProps } from '@/types';
 import { Button } from '@/Components/ui/Button';
 import { useState, useRef, useEffect } from 'react';
@@ -43,6 +43,7 @@ export default function AppLayout({ children, title }: AppLayoutProps) {
         { href: '/items', label: t('nav.items'), icon: Package },
         { href: '/contracts', label: t('nav.contracts'), icon: FileText },
         { href: '/inventory', label: t('nav.inventory') || 'Inventory', icon: Archive },
+        ...(auth.user.role === 'admin' ? [{ href: '/users', label: t('nav.users'), icon: UserCog }] : []),
     ];
 
     return (

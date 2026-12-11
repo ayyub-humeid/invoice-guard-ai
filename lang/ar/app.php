@@ -3,6 +3,7 @@
 return [
     // ── Navigation ──
     'nav' => [
+        'users' => 'المستخدمون',
         'vendors' => 'الموردون',
         'items' => 'المنتجات',
         'contracts' => 'العقود',
@@ -221,6 +222,9 @@ return [
 
     // ── Messages shown when an action is refused ──
     'errors' => [
+        'user_own_role' => 'لا يمكنك تغيير دورك. اطلب ذلك من مدير آخر.',
+        'user_own_account' => 'لا يمكنك تعطيل حسابك.',
+        'account_deactivated' => 'هذا الحساب معطّل. تواصل مع مدير النظام.',
         'line_cannot_approve' => 'لا يمكن الموافقة على البند رقم :line وحالته ":status".',
         'approval_reason_required' => 'الموافقة على بند حالته ":status" تتطلب ذكر السبب.',
         'hold_reason_required' => 'التعليق يتطلب ذكر السبب.',
@@ -587,6 +591,39 @@ return [
             'line_approved' => 'موافقة',
             'line_rejected' => 'رفض',
             'line_held' => 'تعليق',
+        ],
+    ],
+
+    // ── Employees ──
+    'users' => [
+        'title' => 'المستخدمون',
+        'create' => 'إضافة موظف',
+        'edit' => 'تعديل الموظف',
+        'name' => 'الاسم',
+        'email' => 'البريد الإلكتروني',
+        'role' => 'الدور',
+        'status' => 'الحالة',
+        'password' => 'كلمة المرور',
+        'password_keep' => 'اتركها فارغة للإبقاء على كلمة المرور الحالية.',
+        'password_hint' => 'سلّمها للموظف، ويمكنه تغييرها من ملفه الشخصي.',
+        'all_roles' => 'كل الأدوار',
+        'all_statuses' => 'كل الحالات',
+        'active' => 'نشط',
+        'inactive' => 'معطّل',
+        'you' => 'أنت',
+        'activate' => 'إعادة التفعيل',
+        'deactivate' => 'تعطيل',
+        'deactivate_title' => 'تعطيل الحساب',
+        'deactivate_body' => 'سيتم تسجيل خروج هذا الموظف ولن يتمكن من الدخول حتى يعاد تفعيله. يبقى سجله محفوظاً.',
+        'created' => 'تمت إضافة الموظف.',
+        'updated' => 'تم تحديث بيانات الموظف.',
+        'deactivated' => 'تم تعطيل الحساب.',
+        'activated' => 'تمت إعادة تفعيل الحساب.',
+        'roles' => [
+            'admin' => 'مدير النظام',
+            'finance' => 'المالية',
+            'procurement' => 'المشتريات',
+            'warehouse' => 'المستودع',
         ],
     ],
 ];

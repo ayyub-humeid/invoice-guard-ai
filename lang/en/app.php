@@ -3,6 +3,7 @@
 return [
     // ── Navigation ──
     'nav' => [
+        'users' => 'Users',
         'vendors' => 'Vendors',
         'items' => 'Items',
         'contracts' => 'Contracts',
@@ -222,6 +223,9 @@ return [
 
     // ── Messages shown when an action is refused ──
     'errors' => [
+        'user_own_role' => 'You cannot change your own role. Ask another admin.',
+        'user_own_account' => 'You cannot deactivate your own account.',
+        'account_deactivated' => 'This account is deactivated. Contact your admin.',
         'line_cannot_approve' => 'Line #:line cannot be approved while its status is ":status".',
         'approval_reason_required' => 'Approving a line with status ":status" requires a reason.',
         'hold_reason_required' => 'A hold requires a reason.',
@@ -589,6 +593,39 @@ return [
             'line_approved' => 'Approved',
             'line_rejected' => 'Rejected',
             'line_held' => 'On hold',
+        ],
+    ],
+
+    // ── Employees ──
+    'users' => [
+        'title' => 'Users',
+        'create' => 'Add Employee',
+        'edit' => 'Edit Employee',
+        'name' => 'Name',
+        'email' => 'Email',
+        'role' => 'Role',
+        'status' => 'Status',
+        'password' => 'Password',
+        'password_keep' => 'Leave empty to keep the current password.',
+        'password_hint' => 'Give it to the employee; they can change it from their profile.',
+        'all_roles' => 'All roles',
+        'all_statuses' => 'All statuses',
+        'active' => 'Active',
+        'inactive' => 'Deactivated',
+        'you' => 'You',
+        'activate' => 'Reactivate',
+        'deactivate' => 'Deactivate',
+        'deactivate_title' => 'Deactivate account',
+        'deactivate_body' => 'This person is signed out and cannot sign in until reactivated. Their history is kept.',
+        'created' => 'Employee added.',
+        'updated' => 'Employee updated.',
+        'deactivated' => 'Account deactivated.',
+        'activated' => 'Account reactivated.',
+        'roles' => [
+            'admin' => 'Admin',
+            'finance' => 'Finance',
+            'procurement' => 'Procurement',
+            'warehouse' => 'Warehouse',
         ],
     ],
 ];
