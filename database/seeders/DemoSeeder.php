@@ -2,12 +2,14 @@
 
 namespace Database\Seeders;
 
+use App\Enums\UserRole;
+use App\Models\Company;
 use App\Models\Contract;
-use App\Models\ContractLine;
-use App\Models\ContractLineTier;
 use App\Models\Item;
 use App\Models\User;
 use App\Models\Vendor;
+use App\Tenancy\CompanyContext;
+use Database\Seeders\Demo\DemoCompanies;
 use Database\Seeders\Demo\DemoContractSeeder;
 use Database\Seeders\Demo\DemoItemSeeder;
 use Database\Seeders\Demo\DemoUserSeeder;
@@ -15,7 +17,8 @@ use Database\Seeders\Demo\DemoVendorSeeder;
 use Illuminate\Database\Seeder;
 
 /**
- * Demo/test fixtures: users, vendors, items (+ UOM conversions), contracts.
+ * Demo/test fixtures for three isolated companies: users, vendors, items
+ * (+ UOM conversions) and contracts.
  *
  * Deliberately does NOT seed invoices, invoice lines, goods received or stock
  * movements — those are append-only / event-sourced and seeding them would
@@ -33,29 +36,43 @@ class DemoSeeder extends Seeder
             return;
         }
 
-        $this->call([
-            DemoUserSeeder::class,
-            DemoVendorSeeder::class,
-            DemoItemSeeder::class,
-            DemoContractSeeder::class,
-        ]);
+        foreach (DemoCompanies::all() as $data) {
+            $company = $this->company($data);
+
+            CompanyContext::runFor($company->id, function () use ($data): void {
+                $this->callWith(DemoUserSeeder::class, ['users' => $data['users']]);
+                $this->callWith(DemoVendorSeeder::class, ['vendors' => $data['vendors']]);
+                $this->callWith(DemoItemSeeder::class, ['items' => $data['items']]);
+                $this->callWith(DemoContractSeeder::class, ['contracts' => $data['contracts']]);
+            });
+        }
 
         $this->printSummary();
+    }
+
+    /** The company its first admin already belongs to, so existing data stays with it. */
+    private function company(array $data): Company
+    {
+        $admin = collect($data['users'])->firstWhere('role', UserRole::Admin);
+
+        $company = User::where('email', $admin['email'])->first()?->company ?? new Company;
+        $company->fill(['name' => $data['name']])->save();
+
+        return $company;
     }
 
     private function printSummary(): void
     {
         $this->command?->table(
-            ['Entity', 'Count'],
-            [
-                ['Users', User::count()],
-                ['Vendors', Vendor::count()],
-                ['Items', Item::count()],
-                ['Contracts', Contract::count()],
-                ['Contract lines', ContractLine::count()],
-                ['Contract line tiers', ContractLineTier::count()],
-                ['Items embedded', Item::whereNotNull('embedding')->count()],
-            ],
+            ['Company', 'Admin sign-in', 'Users', 'Vendors', 'Items', 'Contracts'],
+            Company::orderBy('id')->get()->map(fn (Company $company) => CompanyContext::runFor($company->id, fn () => [
+                $company->name,
+                $company->users()->where('role', UserRole::Admin->value)->value('email'),
+                $company->users()->count(),
+                Vendor::count(),
+                Item::count(),
+                Contract::count(),
+            ]))->all(),
         );
     }
 }

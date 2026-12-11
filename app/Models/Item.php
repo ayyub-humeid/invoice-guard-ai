@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Observers\ItemObserver;
+use App\Tenancy\BelongsToCompany;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[ObservedBy(ItemObserver::class)]
 class Item extends Model
 {
+    use BelongsToCompany;
     use HasFactory;
 
     protected $fillable = [

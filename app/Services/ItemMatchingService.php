@@ -9,6 +9,7 @@ use App\Models\InvoiceLine;
 use App\Models\Vendor;
 use App\Models\VendorItemAlias;
 use App\Services\Matching\MatchResult;
+use App\Tenancy\CompanyContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -258,10 +259,11 @@ class ItemMatchingService
         $row = DB::selectOne(
             'SELECT id, similarity(name, ?) AS sim
                FROM items
-              WHERE similarity(name, ?) > ' . self::FLOOR . '
+              WHERE company_id = ?
+                AND similarity(name, ?) > ' . self::FLOOR . '
            ORDER BY sim DESC
               LIMIT 1',
-            [$rawText, $rawText],
+            [$rawText, CompanyContext::requireId(), $rawText],
         );
 
         return $row === null
@@ -279,11 +281,12 @@ class ItemMatchingService
         $row = DB::selectOne(
             'SELECT id
                FROM items
-              WHERE char_length(name) >= 3
+              WHERE company_id = ?
+                AND char_length(name) >= 3
                 AND word_similarity(name, ?) >= 0.999
            ORDER BY char_length(name) DESC
               LIMIT 1',
-            [$rawText],
+            [CompanyContext::requireId(), $rawText],
         );
 
         return $row === null
@@ -310,10 +313,11 @@ class ItemMatchingService
         $row = DB::selectOne(
             'SELECT id, 1 - (embedding <=> ?::vector) AS sim
                FROM items
-              WHERE embedding IS NOT NULL
+              WHERE company_id = ?
+                AND embedding IS NOT NULL
            ORDER BY embedding <=> ?::vector
               LIMIT 1',
-            [$literal, $literal],
+            [$literal, CompanyContext::requireId(), $literal],
         );
 
         return $row === null

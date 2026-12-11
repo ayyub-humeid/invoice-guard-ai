@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\LineStatus;
 use App\Observers\InvoiceLineObserver;
+use App\Tenancy\BelongsToCompany;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 #[ObservedBy(InvoiceLineObserver::class)]
 class InvoiceLine extends Model
 {
+    use BelongsToCompany;
     use HasFactory;
 
     protected $fillable = [

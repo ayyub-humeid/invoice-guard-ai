@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Invoice;
 
 use App\Models\Batch;
+use App\Models\Invoice;
 use Illuminate\Foundation\Http\FormRequest;
 
 class MoveInvoicesRequest extends FormRequest
@@ -11,8 +12,8 @@ class MoveInvoicesRequest extends FormRequest
     {
         return [
             'invoice_ids'   => ['required', 'array', 'min:1', 'max:100'],
-            'invoice_ids.*' => ['integer', 'exists:invoices,id'],
-            'batch_id'      => ['nullable', 'integer', 'exists:batches,id'],
+            'invoice_ids.*' => ['integer', Invoice::existsRule()],
+            'batch_id'      => ['nullable', 'integer', Batch::existsRule()],
         ];
     }
 

@@ -3,7 +3,9 @@
 namespace App\Console\Commands;
 
 use App\Jobs\GenerateItemEmbeddingJob;
+use App\Models\Company;
 use App\Models\Item;
+use App\Tenancy\CompanyContext;
 use Illuminate\Console\Command;
 
 /**
@@ -22,6 +24,19 @@ class BackfillItemEmbeddings extends Command
 
     public function handle(): int
     {
+        Company::query()->orderBy('id')->each(function (Company $company): void {
+            $this->info("Company #{$company->id} {$company->name}");
+
+            CompanyContext::runFor($company->id, fn () => $this->backfill());
+        });
+
+        $this->info('Done.');
+
+        return self::SUCCESS;
+    }
+
+    private function backfill(): void
+    {
         $query = Item::query()
             ->when(! $this->option('all'), fn ($q) => $q->whereNull('embedding'));
 
@@ -30,7 +45,7 @@ class BackfillItemEmbeddings extends Command
         if ($count === 0) {
             $this->info('All items already have embeddings.');
 
-            return self::SUCCESS;
+            return;
         }
 
         $verb = $this->option('sync') ? 'Generating' : 'Queueing';
@@ -51,8 +66,5 @@ class BackfillItemEmbeddings extends Command
 
         $bar->finish();
         $this->newLine(2);
-        $this->info('Done.');
-
-        return self::SUCCESS;
     }
 }

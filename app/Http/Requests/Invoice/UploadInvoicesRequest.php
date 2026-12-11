@@ -3,8 +3,8 @@
 namespace App\Http\Requests\Invoice;
 
 use App\Enums\BatchStatus;
+use App\Models\Batch;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class UploadInvoicesRequest extends FormRequest
 {
@@ -15,7 +15,7 @@ class UploadInvoicesRequest extends FormRequest
             'files.*'  => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'], // 10MB
             'batch_id' => [
                 'nullable',
-                Rule::exists('batches', 'id')->whereNot('status', BatchStatus::Archived->value),
+                Batch::existsRule()->whereNot('status', BatchStatus::Archived->value),
             ],
         ];
     }

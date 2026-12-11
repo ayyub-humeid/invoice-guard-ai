@@ -51,23 +51,22 @@ class ReviewCenterService
     public function history(?string $search, int $perPage = 20): LengthAwarePaginator
     {
         return InvoiceEvent::query()
-            ->from('invoice_events as e')
-            ->join('invoices as i', 'i.id', '=', 'e.invoice_id')
+            ->join('invoices as i', 'i.id', '=', 'invoice_events.invoice_id')
             ->leftJoin('vendors as v', 'v.id', '=', 'i.vendor_id')
-            ->leftJoin('users as u', 'u.id', '=', 'e.actor_id')
-            ->leftJoin('invoice_lines as l', 'l.id', '=', DB::raw("CAST(e.metadata->>'line_id' AS BIGINT)"))
+            ->leftJoin('users as u', 'u.id', '=', 'invoice_events.actor_id')
+            ->leftJoin('invoice_lines as l', 'l.id', '=', DB::raw("CAST(invoice_events.metadata->>'line_id' AS BIGINT)"))
             ->leftJoin('items as it', 'it.id', '=', 'l.item_id')
-            ->whereIn('e.event_type', self::DECISION_EVENTS)
+            ->whereIn('invoice_events.event_type', self::DECISION_EVENTS)
             ->when($search, fn ($q, $search) => $q->where(function ($q) use ($search) {
                 $q->where('i.invoice_number', 'ILIKE', "%{$search}%")
                   ->orWhere('i.original_filename', 'ILIKE', "%{$search}%")
                   ->orWhere('v.name', 'ILIKE', "%{$search}%");
             }))
             ->select([
-                'e.id',
-                'e.event_type',
-                'e.created_at',
-                DB::raw("e.metadata->>'reason' AS reason"),
+                'invoice_events.id',
+                'invoice_events.event_type',
+                'invoice_events.created_at',
+                DB::raw("invoice_events.metadata->>'reason' AS reason"),
                 'i.id as invoice_id',
                 'i.invoice_number',
                 'i.original_filename',
@@ -76,8 +75,8 @@ class ReviewCenterService
                 'it.name as item_name',
                 'l.raw_item_text',
             ])
-            ->orderByDesc('e.created_at')
-            ->orderByDesc('e.id')
+            ->orderByDesc('invoice_events.created_at')
+            ->orderByDesc('invoice_events.id')
             ->paginate($perPage)
             ->withQueryString();
     }

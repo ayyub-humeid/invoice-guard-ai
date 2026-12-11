@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\BatchStatus;
 use App\Enums\InvoiceStatus;
+use App\Tenancy\BelongsToCompany;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Batch extends Model
 {
+    use BelongsToCompany;
     use HasFactory;
 
     protected $fillable = [

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Item;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -20,7 +21,7 @@ class ItemRequest extends FormRequest
             'name'              => ['required', 'string', 'max:255'],
             'sku'               => [
                 'nullable', 'string', 'max:50',
-                Rule::unique('items', 'sku')->ignore($itemId),
+                Item::uniqueRule('sku')->ignore($itemId),
             ],
             'base_uom'          => [
                 'required',

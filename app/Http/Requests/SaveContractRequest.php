@@ -2,10 +2,11 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Contract;
 use App\Models\Item;
+use App\Models\Vendor;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
 
 class SaveContractRequest extends FormRequest
@@ -33,7 +34,7 @@ class SaveContractRequest extends FormRequest
             'status'          => 'nullable|string|in:active,inactive',
             'notes'           => 'nullable|string',
             'lines'           => 'nullable|array',
-            'lines.*.item_id' => 'required|exists:items,id',
+            'lines.*.item_id' => ['required', Item::existsRule()],
             'lines.*.price_uom' => 'nullable|string|max:20',
             'lines.*.free_goods_rule' => 'nullable|array',
             'lines.*.free_goods_rule.buy' => 'required_with:lines.*.free_goods_rule|integer|min:1',
@@ -45,7 +46,7 @@ class SaveContractRequest extends FormRequest
         ];
 
         if ($this->isMethod('post')) {
-            $rules['vendor_id'] = 'required|exists:vendors,id';
+            $rules['vendor_id'] = ['required', Vendor::existsRule()];
         }
 
         return $rules;
@@ -57,7 +58,7 @@ class SaveContractRequest extends FormRequest
         $contract = $this->route('contract');
         $vendorId = $contract?->vendor_id ?? $this->input('vendor_id');
 
-        return Rule::unique('contracts', 'contract_number')
+        return Contract::uniqueRule('contract_number')
             ->where('vendor_id', is_numeric($vendorId) ? (int) $vendorId : 0)
             ->ignore($contract?->id);
     }

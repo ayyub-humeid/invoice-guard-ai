@@ -16,104 +16,11 @@ class DemoContractSeeder extends Seeder
 {
     use LocalOnly;
 
-    /**
-     * Prices are minor units (agorot): 2000 = ₪20.00.
-     * Currency is set to ILS explicitly — `contracts.currency` defaults to
-     * 'SAR' in the migration, which does not fit this vendor/price context.
-     *
-     * HD-2026-H1 is deliberately expired (valid_to 2026-08-31) and AN-2026-H1
-     * is deliberately the superseded contract — both intentional fixtures,
-     * not bugs, per the spec.
-     */
-    private const CONTRACTS = [
-        [
-            'vendor_tax_number' => '512345678',
-            'contract_number'   => 'AN-2026-H1',
-            'valid_from'        => '2026-01-01',
-            'valid_to'          => '2026-06-30',
-            'lines'             => [
-                [
-                    'item'  => 'زيت زيتون 1 لتر',
-                    'tiers' => [
-                        ['min_qty' => 1, 'agreed_price' => 2000],
-                        ['min_qty' => 100, 'agreed_price' => 1850],
-                        ['min_qty' => 500, 'agreed_price' => 1700],
-                    ],
-                ],
-            ],
-        ],
-        [
-            'vendor_tax_number' => '512345678',
-            'contract_number'   => 'AN-2026-H2',
-            'valid_from'        => '2026-07-01',
-            'valid_to'          => '2026-12-31',
-            'lines'             => [
-                [
-                    'item'  => 'زيت زيتون 1 لتر',
-                    'tiers' => [
-                        ['min_qty' => 1, 'agreed_price' => 2100],
-                        ['min_qty' => 100, 'agreed_price' => 1950],
-                        ['min_qty' => 500, 'agreed_price' => 1800],
-                    ],
-                ],
-                [
-                    'item'  => 'ملح بحري 500 غرام',
-                    'tiers' => [
-                        ['min_qty' => 1, 'agreed_price' => 300],
-                        ['min_qty' => 200, 'agreed_price' => 280],
-                    ],
-                ],
-                [
-                    'item'  => 'سكر أبيض 1 كغم',
-                    'tiers' => [
-                        ['min_qty' => 1, 'agreed_price' => 400],
-                    ],
-                ],
-            ],
-        ],
-        [
-            'vendor_tax_number' => '523456789',
-            'contract_number'   => 'GW-2026',
-            'valid_from'        => '2026-01-01',
-            'valid_to'          => '2026-12-31',
-            'lines'             => [
-                [
-                    'item'  => 'طحين أبيض 1 كغم',
-                    'tiers' => [
-                        ['min_qty' => 1, 'agreed_price' => 350],
-                        ['min_qty' => 1000, 'agreed_price' => 330],
-                    ],
-                ],
-                [
-                    'item'  => 'أرز بسمتي 5 كغم',
-                    'tiers' => [
-                        ['min_qty' => 1, 'agreed_price' => 2200],
-                    ],
-                ],
-            ],
-        ],
-        [
-            'vendor_tax_number' => '534567890',
-            'contract_number'   => 'HD-2026-H1',
-            'valid_from'        => '2026-01-01',
-            'valid_to'          => '2026-08-31',
-            'lines'             => [
-                [
-                    'item'  => 'حليب كامل الدسم 1 لتر',
-                    'tiers' => [
-                        ['min_qty' => 1, 'agreed_price' => 450],
-                        ['min_qty' => 240, 'agreed_price' => 420],
-                    ],
-                ],
-            ],
-        ],
-    ];
-
-    public function run(): void
+    public function run(array $contracts): void
     {
         $this->guardLocalOnly();
 
-        foreach (self::CONTRACTS as $data) {
+        foreach ($contracts as $data) {
             $this->seedContract($data);
         }
     }
