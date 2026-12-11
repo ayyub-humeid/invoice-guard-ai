@@ -1,4 +1,5 @@
 import { Archive, Layers, Trash2 } from 'lucide-react';
+import { useCanWrite } from '@/lib/useCanWrite';
 import { BatchStatusChip } from '@/Components/batches/BatchStatusChip';
 import { Button } from '@/Components/ui/Button';
 import { useTranslate } from '@/lib/useTranslate';
@@ -12,6 +13,7 @@ interface Props {
 
 export function BatchHeader({ batch, onArchive, onDelete }: Props) {
     const t = useTranslate();
+    const canWrite = useCanWrite();
 
     return (
         <div className="mb-6 rounded-lg border border-border bg-surface-raised p-6">
@@ -36,7 +38,7 @@ export function BatchHeader({ batch, onArchive, onDelete }: Props) {
                         )}
                     </div>
                 </div>
-                <div className="flex shrink-0 gap-2">
+                <div className={canWrite ? 'flex shrink-0 gap-2' : 'hidden'}>
                     {batch.status !== 'archived' && (
                         <Button variant="outline" size="sm" onClick={onArchive}>
                             <Archive className="h-4 w-4" />

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useCanWrite } from '@/lib/useCanWrite';
 import { Inbox, Layers, Plus, Search } from 'lucide-react';
 import { visitInvoices, type Filters } from '@/Components/invoices/workspace/filters';
 import { Input } from '@/Components/ui/Input';
@@ -17,6 +18,7 @@ interface Props {
 
 export function BatchSidebar({ batches, totals, filters, onCreate }: Props) {
     const t = useTranslate();
+    const canWrite = useCanWrite();
     const current = filters.batch ?? '';
     const [query, setQuery] = useState(filters.batch_search ?? '');
     const timer = useRef<number>(undefined);
@@ -71,18 +73,22 @@ export function BatchSidebar({ batches, totals, filters, onCreate }: Props) {
                         <option key={b.id} value={String(b.id)}>{b.name} ({b.invoices_count ?? 0})</option>
                     ))}
                 </Select>
-                <Button variant="outline" size="icon" onClick={onCreate} aria-label={t('batches.create')} className="shrink-0">
-                    <Plus className="h-4 w-4" />
-                </Button>
+                {canWrite && (
+                    <Button variant="outline" size="icon" onClick={onCreate} aria-label={t('batches.create')} className="shrink-0">
+                        <Plus className="h-4 w-4" />
+                    </Button>
+                )}
             </div>
 
             <aside className="hidden self-start rounded-lg border border-border bg-surface-raised p-3 lg:sticky lg:top-20 lg:block">
                 <div className="mb-2 flex items-center justify-between gap-2">
                     <h2 className="text-sm font-bold text-primary">{t('batches.title')}</h2>
-                    <Button variant="outline" size="sm" onClick={onCreate}>
-                        <Plus className="h-3.5 w-3.5" />
-                        {t('batches.create')}
-                    </Button>
+                    {canWrite && (
+                        <Button variant="outline" size="sm" onClick={onCreate}>
+                            <Plus className="h-3.5 w-3.5" />
+                            {t('batches.create')}
+                        </Button>
+                    )}
                 </div>
 
                 <ul className="space-y-0.5">

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useCanWrite } from '@/lib/useCanWrite';
 import { Head, router } from '@inertiajs/react';
 import { Layers, Plus, Search } from 'lucide-react';
 import AppLayout from '@/Layouts/AppLayout';
@@ -20,13 +21,14 @@ interface Props extends PageProps {
 
 export default function BatchesIndex({ batches, filters, vendors = [] }: Props) {
     const t = useTranslate();
+    const canWrite = useCanWrite();
     const [creating, setCreating] = useState(false);
 
     const applyFilters = (changes: Props['filters']) => {
         router.get('/batches', { ...filters, ...changes }, { preserveState: true, replace: true });
     };
 
-    const createButton = (
+    const createButton = canWrite && (
         <Button onClick={() => setCreating(true)}>
             <Plus className="h-4 w-4" />
             {t('batches.create')}

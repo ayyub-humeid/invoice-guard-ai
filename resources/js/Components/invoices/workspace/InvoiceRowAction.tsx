@@ -1,4 +1,5 @@
 import { router } from '@inertiajs/react';
+import { useCanWrite } from '@/lib/useCanWrite';
 import { RotateCcw } from 'lucide-react';
 import { reviewableStatuses } from '@/Components/invoices/status';
 import { Button } from '@/Components/ui/Button';
@@ -8,6 +9,7 @@ import type { Invoice } from '@/types';
 /** The one next step for an invoice: review it, retry it, or open it. */
 export function InvoiceRowAction({ invoice }: { invoice: Invoice }) {
     const t = useTranslate();
+    const canWrite = useCanWrite();
 
     if (reviewableStatuses.includes(invoice.status)) {
         return (
@@ -17,7 +19,7 @@ export function InvoiceRowAction({ invoice }: { invoice: Invoice }) {
         );
     }
 
-    if (invoice.status === 'extraction_failed') {
+    if (canWrite && invoice.status === 'extraction_failed') {
         return (
             <Button
                 size="sm"

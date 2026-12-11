@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useCanWrite } from '@/lib/useCanWrite';
 import { Head } from '@inertiajs/react';
 import AppLayout from '@/Layouts/AppLayout';
 import { BatchFormDialog } from '@/Components/batches/BatchFormDialog';
@@ -31,6 +32,7 @@ export default function InvoicesIndex({
     invoices, viewCounts, totals, batches, selectedBatch, filters, errors, canDelete,
 }: Props) {
     const t = useTranslate();
+    const canWrite = useCanWrite();
     const [selected, setSelected] = useState<number[]>([]);
     const [dialog, setDialog] = useState<{ open: boolean; batch: Batch | null }>({ open: false, batch: null });
     const { upload, progress, skipped } = useInvoiceUpload(selectedBatch);
@@ -67,7 +69,7 @@ export default function InvoicesIndex({
                 />
 
                 <FileDropArea
-                    disabled={selectedBatch?.status === 'archived'}
+                    disabled={!canWrite || selectedBatch?.status === 'archived'}
                     label={selectedBatch
                         ? t('invoices.drop_into', { name: selectedBatch.name })
                         : t('invoices.drop_here')}

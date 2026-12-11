@@ -1,4 +1,5 @@
 import { InvoiceRow } from '@/Components/invoices/workspace/InvoiceRow';
+import { useCanWrite } from '@/lib/useCanWrite';
 import { Checkbox } from '@/Components/ui/Checkbox';
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/Components/ui/Table';
 import { useTranslate } from '@/lib/useTranslate';
@@ -15,6 +16,7 @@ interface Props {
 
 export function InvoiceTable({ invoices, selected, onSelect, showBatch, canDelete }: Props) {
     const t = useTranslate();
+    const canWrite = useCanWrite();
     const ids = invoices.map((invoice) => invoice.id);
     const allSelected = ids.length > 0 && ids.every((id) => selected.includes(id));
 
@@ -22,13 +24,15 @@ export function InvoiceTable({ invoices, selected, onSelect, showBatch, canDelet
         <Table>
             <TableHeader>
                 <TableRow>
-                    <TableHead className="w-10">
-                        <Checkbox
-                            checked={allSelected}
-                            onCheckedChange={(on) => onSelect(on ? ids : [])}
-                            aria-label={t('invoices.select_all')}
-                        />
-                    </TableHead>
+                    {canWrite && (
+                        <TableHead className="w-10">
+                            <Checkbox
+                                checked={allSelected}
+                                onCheckedChange={(on) => onSelect(on ? ids : [])}
+                                aria-label={t('invoices.select_all')}
+                            />
+                        </TableHead>
+                    )}
                     <TableHead>{t('invoices.invoice')}</TableHead>
                     <TableHead>{t('invoices.vendor')}</TableHead>
                     <TableHead className="text-end">{t('invoices.total')}</TableHead>

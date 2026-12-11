@@ -1,4 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
+import { useCanWrite } from '@/lib/useCanWrite';
 import { DeleteInvoiceButton } from '@/Components/invoices/workspace/DeleteInvoiceButton';
 import { StatusBadge } from '@/Components/invoices/StatusBadge';
 import { InvoiceRowAction } from '@/Components/invoices/workspace/InvoiceRowAction';
@@ -20,18 +21,21 @@ interface Props {
 
 export function InvoiceRow({ invoice, selected, showBatch, canDelete, onToggle }: Props) {
     const t = useTranslate();
+    const canWrite = useCanWrite();
     const { locale } = usePage<PageProps>().props;
     const flagged = invoice.flagged_lines_count ?? 0;
 
     return (
         <TableRow className={cn(selected && 'bg-gold/5')}>
-            <TableCell>
-                <Checkbox
-                    checked={selected}
-                    onCheckedChange={onToggle}
-                    aria-label={`${t('invoices.select_one')} ${invoice.invoice_number ?? invoice.original_filename ?? invoice.id}`}
-                />
-            </TableCell>
+            {canWrite && (
+                <TableCell>
+                    <Checkbox
+                        checked={selected}
+                        onCheckedChange={onToggle}
+                        aria-label={`${t('invoices.select_one')} ${invoice.invoice_number ?? invoice.original_filename ?? invoice.id}`}
+                    />
+                </TableCell>
+            )}
             <TableCell className="max-w-64">
                 <Link
                     href={`/invoices/${invoice.id}`}

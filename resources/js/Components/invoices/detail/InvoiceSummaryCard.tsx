@@ -1,4 +1,5 @@
 import { usePage } from '@inertiajs/react';
+import { useCanWrite } from '@/lib/useCanWrite';
 import { formatCalendarDate } from '@/lib/date';
 import type { PageProps } from '@/types';
 import { Link, router } from '@inertiajs/react';
@@ -20,6 +21,7 @@ interface Props {
 /** Header facts of one invoice with its next action and duplicate warning. */
 export function InvoiceSummaryCard({ invoice, status, highlight }: Props) {
     const t = useTranslate();
+    const canWrite = useCanWrite();
     const { locale } = usePage<PageProps>().props;
 
     const facts = [
@@ -53,7 +55,7 @@ export function InvoiceSummaryCard({ invoice, status, highlight }: Props) {
                     </div>
                 </div>
                 <div className="flex shrink-0 gap-2">
-                    {status === 'extraction_failed' && (
+                    {canWrite && status === 'extraction_failed' && (
                         <Button
                             variant="outline"
                             onClick={() => router.post(`/invoices/${invoice.id}/retry`, {}, { preserveScroll: true })}

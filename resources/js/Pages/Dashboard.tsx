@@ -1,4 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
+import { useCanWrite } from '@/lib/useCanWrite';
 import {
     AlertTriangle,
     Archive,
@@ -112,14 +113,16 @@ function PipelineBar({ pipeline, t }: { pipeline: Props['pipeline']; t: (k: stri
 
 export default function Dashboard({ stats, pipeline, recentInvoices }: Props) {
     const t = useTranslate();
+    const canWrite = useCanWrite();
     const { locale, auth } = usePage<PageProps>().props;
 
-    const quickActions = [
-        { href: '/invoices', label: t('dashboard.upload_invoices'), icon: Upload },
+    const allActions = [
+        { href: '/invoices', label: t('dashboard.upload_invoices'), icon: Upload, writes: true },
         { href: '/review-center', label: t('dashboard.review_center'), icon: ClipboardCheck },
-        { href: '/invoices', label: t('dashboard.receive_goods'), icon: Package },
+        { href: '/invoices', label: t('dashboard.receive_goods'), icon: Package, writes: true },
         { href: '/inventory', label: t('dashboard.view_inventory'), icon: Archive },
     ];
+    const quickActions = allActions.filter((action) => canWrite || !action.writes);
 
     return (
         <AppLayout title={t('dashboard.title')}>

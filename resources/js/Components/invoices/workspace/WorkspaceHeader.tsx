@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { useCanWrite } from '@/lib/useCanWrite';
 import { Pencil, Upload } from 'lucide-react';
 import { SelectedBatchSummary } from '@/Components/invoices/workspace/SelectedBatchSummary';
 import { Button } from '@/Components/ui/Button';
@@ -16,6 +17,7 @@ interface Props {
 
 export function WorkspaceHeader({ title, batch, currency, uploading, onUpload, onEdit }: Props) {
     const t = useTranslate();
+    const canWrite = useCanWrite();
     const fileInput = useRef<HTMLInputElement>(null);
     const archived = batch?.status === 'archived';
 
@@ -24,7 +26,7 @@ export function WorkspaceHeader({ title, batch, currency, uploading, onUpload, o
             <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                     <h2 className="truncate text-xl font-bold text-primary">{title}</h2>
-                    {batch && !archived && (
+                    {canWrite && batch && !archived && (
                         <Button
                             variant="ghost"
                             size="icon"
@@ -52,10 +54,12 @@ export function WorkspaceHeader({ title, batch, currency, uploading, onUpload, o
                     e.target.value = '';
                 }}
             />
-            <Button disabled={archived || uploading} onClick={() => fileInput.current?.click()}>
-                <Upload className="h-4 w-4" />
-                {t('invoices.upload')}
-            </Button>
+            {canWrite && (
+                <Button disabled={archived || uploading} onClick={() => fileInput.current?.click()}>
+                    <Upload className="h-4 w-4" />
+                    {t('invoices.upload')}
+                </Button>
+            )}
         </header>
     );
 }
