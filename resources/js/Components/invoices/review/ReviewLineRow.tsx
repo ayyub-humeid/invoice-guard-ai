@@ -6,6 +6,7 @@ import { LineRowActions } from '@/Components/invoices/review/LineRowActions';
 import { isDecided, isUnconfirmed, lineStatusRow, lineStatusVariant, receivingVariant } from '@/Components/invoices/review/lineStatus';
 import { PriceComparison } from '@/Components/invoices/review/PriceComparison';
 import { Badge } from '@/Components/ui/Badge';
+import { Button } from '@/Components/ui/Button';
 import { Select } from '@/Components/ui/Select';
 import { useTranslate } from '@/lib/useTranslate';
 import { cn } from '@/lib/utils';
@@ -114,6 +115,20 @@ export function ReviewLineRow({
             <td className="px-4 py-3 text-end align-top" onClick={(e) => e.stopPropagation()}>
                 {!decided && !unconfirmed && canApprove && (
                     <LineRowActions status={status} onApprove={onApprove} onOpen={onOpen} />
+                )}
+                {/* Unconfirmed lines resolve by picking an item (the search box). When no catalog
+                    item fits (vendor one-off), reject is the only way out — surface it here so the
+                    reviewer isn't left with an empty actions cell and a stuck invoice. */}
+                {!decided && unconfirmed && canApprove && (
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 border-danger/30 text-xs text-danger hover:bg-danger-bg"
+                        onClick={onOpen}
+                    >
+                        <X className="h-3 w-3" />
+                        {t('review.reject')}
+                    </Button>
                 )}
                 {decided && (
                     <span className="text-xs text-muted">
