@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import AppLayout from '@/Layouts/AppLayout';
 import { Button } from '@/Components/ui/Button';
 import { Input } from '@/Components/ui/Input';
@@ -36,6 +36,7 @@ const emptyForm: VendorForm = {
 
 export default function VendorsIndex({ vendors, filters }: Props) {
     const t = useTranslate();
+    const canManage = usePage<PageProps>().props.auth.can.manageCatalog;
     const [dialogOpen, setDialogOpen] = useState(false);
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [editing, setEditing] = useState<Vendor | null>(null);
@@ -124,10 +125,12 @@ export default function VendorsIndex({ vendors, filters }: Props) {
                         className="ps-9"
                     />
                 </div>
-                <Button id="vendor-create-btn" onClick={openCreate}>
-                    <Plus className="h-4 w-4" />
-                    {t('vendors.create')}
-                </Button>
+                {canManage && (
+                    <Button id="vendor-create-btn" onClick={openCreate}>
+                        <Plus className="h-4 w-4" />
+                        {t('vendors.create')}
+                    </Button>
+                )}
             </div>
 
             {/* ── Data table ── */}
@@ -139,7 +142,7 @@ export default function VendorsIndex({ vendors, filters }: Props) {
                             <TableHead>{t('vendors.tax_number')}</TableHead>
                             <TableHead>{t('vendors.contact_email')}</TableHead>
                             <TableHead>{t('vendors.contact_phone')}</TableHead>
-                            <TableHead className="w-24">{t('actions')}</TableHead>
+                            {canManage && <TableHead className="w-24">{t('actions')}</TableHead>}
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -156,27 +159,29 @@ export default function VendorsIndex({ vendors, filters }: Props) {
                                     <TableCell className="text-secondary">{vendor.tax_number ?? '—'}</TableCell>
                                     <TableCell className="text-secondary">{vendor.contact_email ?? '—'}</TableCell>
                                     <TableCell className="text-secondary">{vendor.contact_phone ?? '—'}</TableCell>
-                                    <TableCell>
-                                        <div className="flex gap-1">
-                                            <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                onClick={() => openEdit(vendor)}
-                                                aria-label={t('edit')}
-                                            >
-                                                <Pencil className="h-4 w-4" />
-                                            </Button>
-                                            <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                onClick={() => confirmDelete(vendor)}
-                                                aria-label={t('delete')}
-                                                className="text-danger hover:text-danger"
-                                            >
-                                                <Trash2 className="h-4 w-4" />
-                                            </Button>
-                                        </div>
-                                    </TableCell>
+                                    {canManage && (
+                                        <TableCell>
+                                            <div className="flex gap-1">
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    onClick={() => openEdit(vendor)}
+                                                    aria-label={t('edit')}
+                                                >
+                                                    <Pencil className="h-4 w-4" />
+                                                </Button>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    onClick={() => confirmDelete(vendor)}
+                                                    aria-label={t('delete')}
+                                                    className="text-danger hover:text-danger"
+                                                >
+                                                    <Trash2 className="h-4 w-4" />
+                                                </Button>
+                                            </div>
+                                        </TableCell>
+                                    )}
                                 </TableRow>
                             ))
                         )}

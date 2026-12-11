@@ -45,14 +45,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('users.activate');
     });
 
-    Route::resource('vendors', VendorController::class)
-        ->only(['index', 'store', 'update', 'destroy']);
+    // ── Vendors, items, contracts: everyone reads, admin and procurement write ──
+    Route::resource('vendors', VendorController::class)->only(['index']);
+    Route::resource('items', ItemController::class)->only(['index']);
+    Route::resource('contracts', ContractController::class)->only(['index', 'show']);
 
-    Route::resource('items', ItemController::class)
-        ->only(['index', 'store', 'update', 'destroy']);
-
-    Route::resource('contracts', ContractController::class)
-        ->only(['index', 'show', 'store', 'update', 'destroy']);
+    Route::middleware('can:manage-catalog')->group(function () {
+        Route::resource('vendors', VendorController::class)->only(['store', 'update', 'destroy']);
+        Route::resource('items', ItemController::class)->only(['store', 'update', 'destroy']);
+        Route::resource('contracts', ContractController::class)->only(['store', 'update', 'destroy']);
+    });
 
     Route::resource('invoices', InvoiceController::class)
         ->only(['index', 'store', 'show', 'destroy']);

@@ -20,6 +20,10 @@ class HandleInertiaRequests extends Middleware
                     'two_factor_confirmed_at' => $user->two_factor_confirmed_at?->toISOString(),
                     'has_password' => $user->password !== null,
                 ]) : null,
+                // What the pages may offer; the routes enforce it.
+                'can' => [
+                    'manageCatalog' => $user?->can('manage-catalog') ?? false,
+                ],
             ],
             'flash' => [
                 'success' => function () use ($request) {

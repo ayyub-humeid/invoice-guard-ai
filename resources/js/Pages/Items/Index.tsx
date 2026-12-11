@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import AppLayout from '@/Layouts/AppLayout';
 import { Button } from '@/Components/ui/Button';
 import { Input } from '@/Components/ui/Input';
@@ -46,6 +46,7 @@ const emptyForm: ItemForm = {
 
 export default function ItemsIndex({ items, filters }: Props) {
     const t = useTranslate();
+    const canManage = usePage<PageProps>().props.auth.can.manageCatalog;
     const uomLabel = useUomLabel();
     const [dialogOpen, setDialogOpen] = useState(false);
     const [deleteOpen, setDeleteOpen] = useState(false);
@@ -170,10 +171,12 @@ export default function ItemsIndex({ items, filters }: Props) {
                         className="ps-9"
                     />
                 </div>
-                <Button id="item-create-btn" onClick={openCreate}>
-                    <Plus className="h-4 w-4" />
-                    {t('items.create')}
-                </Button>
+                {canManage && (
+                    <Button id="item-create-btn" onClick={openCreate}>
+                        <Plus className="h-4 w-4" />
+                        {t('items.create')}
+                    </Button>
+                )}
             </div>
 
             {/* ── Data table ── */}
@@ -185,7 +188,7 @@ export default function ItemsIndex({ items, filters }: Props) {
                             <TableHead>{t('items.sku')}</TableHead>
                             <TableHead>{t('items.base_uom')}</TableHead>
                             <TableHead>{t('items.uom_conversions')}</TableHead>
-                            <TableHead className="w-24">{t('actions')}</TableHead>
+                            {canManage && <TableHead className="w-24">{t('actions')}</TableHead>}
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -218,27 +221,29 @@ export default function ItemsIndex({ items, filters }: Props) {
                                             <span className="text-secondary text-xs">—</span>
                                         )}
                                     </TableCell>
-                                    <TableCell>
-                                        <div className="flex gap-1">
-                                            <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                onClick={() => openEdit(item)}
-                                                aria-label={t('edit')}
-                                            >
-                                                <Pencil className="h-4 w-4" />
-                                            </Button>
-                                            <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                onClick={() => confirmDelete(item)}
-                                                aria-label={t('delete')}
-                                                className="text-danger hover:text-danger"
-                                            >
-                                                <Trash2 className="h-4 w-4" />
-                                            </Button>
-                                        </div>
-                                    </TableCell>
+                                    {canManage && (
+                                        <TableCell>
+                                            <div className="flex gap-1">
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    onClick={() => openEdit(item)}
+                                                    aria-label={t('edit')}
+                                                >
+                                                    <Pencil className="h-4 w-4" />
+                                                </Button>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    onClick={() => confirmDelete(item)}
+                                                    aria-label={t('delete')}
+                                                    className="text-danger hover:text-danger"
+                                                >
+                                                    <Trash2 className="h-4 w-4" />
+                                                </Button>
+                                            </div>
+                                        </TableCell>
+                                    )}
                                 </TableRow>
                             ))
                         )}

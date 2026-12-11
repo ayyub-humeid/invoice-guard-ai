@@ -27,6 +27,12 @@ enum UserRole: string
         return in_array($this, [self::Admin, self::Procurement], true);
     }
 
+    /** Can add, change or delete vendors, items and contracts. */
+    public function canManageCatalog(): bool
+    {
+        return in_array($this, [self::Admin, self::Procurement], true);
+    }
+
     /** Can remove an invoice that has not posted to stock. Admin or Finance only. */
     public function canDeleteInvoices(): bool
     {

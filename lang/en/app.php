@@ -178,6 +178,7 @@ return [
 
     // ── Contracts ──
     'contracts' => [
+        'view' => 'View Contract',
         'free_goods' => 'Free goods (optional)',
         'buy_qty' => 'Buy quantity',
         'free_qty' => 'Free quantity',

@@ -1,4 +1,4 @@
-import { Head, useForm, Link } from '@inertiajs/react';
+import { Head, useForm, usePage, Link } from '@inertiajs/react';
 import AppLayout from '@/Layouts/AppLayout';
 import { Button } from '@/Components/ui/Button';
 import { Input } from '@/Components/ui/Input';
@@ -49,6 +49,7 @@ interface Props extends PageProps {
 export default function ContractShow({ contract, items }: Props) {
     const t = useTranslate();
     const uomLabel = useUomLabel();
+    const canManage = usePage<PageProps>().props.auth.can.manageCatalog;
 
     const form = useForm({
         contract_number: contract.contract_number,
@@ -123,10 +124,11 @@ export default function ContractShow({ contract, items }: Props) {
                         <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
                     </Button>
                 </Link>
-                <h1 className="text-xl font-bold">{t('contracts.edit')}</h1>
+                <h1 className="text-xl font-bold">{t(canManage ? 'contracts.edit' : 'contracts.view')}</h1>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-6 max-w-5xl">
+            <form onSubmit={handleSubmit} className="max-w-5xl">
+                <fieldset disabled={!canManage} className="min-w-0 space-y-6">
                 {errors.length > 0 && (
                     <div role="alert" className="rounded-lg border border-danger/20 bg-danger-bg p-4 text-sm text-danger">
                         {errors.map((error) => <p key={error}>{error}</p>)}
@@ -178,10 +180,12 @@ export default function ContractShow({ contract, items }: Props) {
                 <div className="bg-surface-raised border border-border p-6 rounded-lg space-y-6">
                     <div className="flex items-center justify-between">
                         <h2 className="text-lg font-bold text-on-surface">{t('contracts.lines')}</h2>
-                        <Button type="button" variant="outline" onClick={addLine} size="sm">
-                            <Plus className="h-4 w-4 me-2" />
-                            {t('contracts.add_line')}
-                        </Button>
+                        {canManage && (
+                            <Button type="button" variant="outline" onClick={addLine} size="sm">
+                                <Plus className="h-4 w-4 me-2" />
+                                {t('contracts.add_line')}
+                            </Button>
+                        )}
                     </div>
 
                     <p role="note" className="rounded-md border border-warning/30 bg-warning-bg px-3 py-2 text-sm text-primary">
@@ -244,31 +248,35 @@ export default function ContractShow({ contract, items }: Props) {
                                         </div>
                                     </fieldset>
                                 </div>
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    aria-label={t('delete')}
-                                    onClick={() => setLines(form.data.lines.filter((_, i) => i !== lineIndex))}
-                                    className="text-danger hover:text-danger mt-6"
-                                >
-                                    <Trash2 className="h-4 w-4" />
-                                </Button>
+                                {canManage && (
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        aria-label={t('delete')}
+                                        onClick={() => setLines(form.data.lines.filter((_, i) => i !== lineIndex))}
+                                        className="text-danger hover:text-danger mt-6"
+                                    >
+                                        <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                )}
                             </div>
 
                             {/* Tiers */}
                             <div className="ms-4 p-4 border-s-2 border-gold/50 space-y-3">
                                 <div className="flex items-center justify-between">
                                     <h3 className="text-sm font-medium text-secondary">{t('contracts.tiers')}</h3>
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => updateLine(lineIndex, { tiers: [...line.tiers, { min_qty: '', price: '' }] })}
-                                    >
-                                        <Plus className="h-3 w-3 me-1" />
-                                        {t('contracts.add_tier')}
-                                    </Button>
+                                    {canManage && (
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() => updateLine(lineIndex, { tiers: [...line.tiers, { min_qty: '', price: '' }] })}
+                                        >
+                                            <Plus className="h-3 w-3 me-1" />
+                                            {t('contracts.add_tier')}
+                                        </Button>
+                                    )}
                                 </div>
                                 {line.tiers.map((tier, tierIndex) => (
                                     <div key={tierIndex} className="flex items-center gap-4">
@@ -301,7 +309,7 @@ export default function ContractShow({ contract, items }: Props) {
                                                 required
                                             />
                                         </div>
-                                        {line.tiers.length > 1 && (
+                                        {canManage && line.tiers.length > 1 && (
                                             <Button
                                                 type="button"
                                                 variant="ghost"
@@ -323,12 +331,15 @@ export default function ContractShow({ contract, items }: Props) {
                     )}
                 </div>
 
-                <div className="flex justify-end pt-4">
-                    <Button type="submit" disabled={form.processing} className="bg-gold text-white hover:bg-gold-hover px-8">
-                        <Save className="w-4 h-4 me-2" />
-                        {t('save')}
-                    </Button>
-                </div>
+                {canManage && (
+                    <div className="flex justify-end pt-4">
+                        <Button type="submit" disabled={form.processing} className="bg-gold text-white hover:bg-gold-hover px-8">
+                            <Save className="w-4 h-4 me-2" />
+                            {t('save')}
+                        </Button>
+                    </div>
+                )}
+                </fieldset>
             </form>
         </AppLayout>
     );

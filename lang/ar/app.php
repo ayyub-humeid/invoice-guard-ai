@@ -178,6 +178,7 @@ return [
 
     // ── Contracts ──
     'contracts' => [
+        'view' => 'عرض العقد',
         'free_goods' => 'بضاعة مجانية (اختياري)',
         'buy_qty' => 'كمية الشراء',
         'free_qty' => 'الكمية المجانية',

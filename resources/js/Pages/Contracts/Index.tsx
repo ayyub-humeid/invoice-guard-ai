@@ -52,7 +52,8 @@ const emptyForm: ContractForm = {
 
 export default function ContractsIndex({ contracts, vendors, filters }: Props) {
     const t = useTranslate();
-    const { locale } = usePage<PageProps>().props;
+    const { locale, auth } = usePage<PageProps>().props;
+    const canManage = auth.can.manageCatalog;
     const [dialogOpen, setDialogOpen] = useState(false);
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [deleting, setDeleting] = useState<Contract | null>(null);
@@ -139,10 +140,12 @@ export default function ContractsIndex({ contracts, vendors, filters }: Props) {
                         <option value="inactive">{t('contracts.inactive')}</option>
                     </Select>
                 </div>
-                <Button onClick={openCreate} className="bg-gold hover:bg-gold-hover text-white border-none">
-                    <Plus className="h-4 w-4 me-2" />
-                    {t('contracts.create')}
-                </Button>
+                {canManage && (
+                    <Button onClick={openCreate} className="bg-gold hover:bg-gold-hover text-white border-none">
+                        <Plus className="h-4 w-4 me-2" />
+                        {t('contracts.create')}
+                    </Button>
+                )}
             </div>
 
             {/* ── Data table ── */}
@@ -186,19 +189,21 @@ export default function ContractsIndex({ contracts, vendors, filters }: Props) {
                                     <TableCell>
                                         <div className="flex gap-1">
                                             <Link href={`/contracts/${contract.id}`}>
-                                                <Button variant="ghost" size="icon" aria-label={t('edit')}>
+                                                <Button variant="ghost" size="icon" aria-label={t(canManage ? 'edit' : 'contracts.view')}>
                                                     <FileText className="h-4 w-4 text-secondary hover:text-gold" />
                                                 </Button>
                                             </Link>
-                                            <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                onClick={() => confirmDelete(contract)}
-                                                aria-label={t('delete')}
-                                                className="text-danger hover:text-danger"
-                                            >
-                                                <Trash2 className="h-4 w-4" />
-                                            </Button>
+                                            {canManage && (
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    onClick={() => confirmDelete(contract)}
+                                                    aria-label={t('delete')}
+                                                    className="text-danger hover:text-danger"
+                                                >
+                                                    <Trash2 className="h-4 w-4" />
+                                                </Button>
+                                            )}
                                         </div>
                                     </TableCell>
                                 </TableRow>
