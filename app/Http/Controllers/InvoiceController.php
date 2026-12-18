@@ -86,7 +86,7 @@ class InvoiceController extends Controller
         try {
             $this->invoiceService->delete($invoice, $request->user());
         } catch (DomainException $e) {
-            return redirect()->back()->withErrors(['invoice' => $e->getMessage()]);
+            return redirect()->back()->with('error', $e->getMessage());
         }
 
         // From the detail page, we have nowhere to go back to — send to the list.

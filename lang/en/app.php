@@ -383,6 +383,7 @@ return [
         'back_to_list' => 'Back to Invoices',
         'invoice_details' => 'Invoice Details',
         'timeline' => 'Timeline',
+        'status_change' => 'from “:from” to “:to”',
         'lines' => 'Invoice Lines',
         'no_lines' => 'No lines extracted yet.',
         // invoice_events.event_type values (invoice-level + LineStatus::eventType()).
@@ -393,7 +394,8 @@ return [
             'batch_moved' => 'Moved between batches',
             'goods_received_posted' => 'Goods received posted',
             'price_validated' => 'Price checked against the contract',
-            'status_transition' => 'Status changed',
+            'status_transition' => 'Invoice status changed',
+            'item_confirmed' => 'Item match confirmed',
             'line_pending' => 'Line pending',
             'line_matched' => 'Line matched',
             'line_review_needed' => 'Line needs review',

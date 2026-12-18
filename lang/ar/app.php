@@ -382,6 +382,7 @@ return [
         'back_to_list' => 'العودة للفواتير',
         'invoice_details' => 'تفاصيل الفاتورة',
         'timeline' => 'الجدول الزمني',
+        'status_change' => 'من «:from» إلى «:to»',
         'lines' => 'بنود الفاتورة',
         'no_lines' => 'لم يتم استخراج بنود بعد.',
         'events' => [
@@ -391,7 +392,8 @@ return [
             'batch_moved' => 'تم نقلها بين الدفعات',
             'goods_received_posted' => 'تم تسجيل استلام البضاعة',
             'price_validated' => 'تم التحقق من السعر مقابل العقد',
-            'status_transition' => 'تغيّرت الحالة',
+            'status_transition' => 'تغيّرت حالة الفاتورة',
+            'item_confirmed' => 'تم تأكيد المنتج المطابق',
             'line_pending' => 'البند قيد الانتظار',
             'line_matched' => 'تمت مطابقة البند',
             'line_review_needed' => 'البند يحتاج مراجعة',

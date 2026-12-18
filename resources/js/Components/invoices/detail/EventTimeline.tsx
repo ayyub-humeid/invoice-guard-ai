@@ -32,10 +32,11 @@ export function EventTimeline({ events }: { events: InvoiceEvent[] }) {
                                     {t(`invoices.events.${event.event_type}`)}
                                 </span>
                                 {event.from_status && event.to_status && event.from_status !== event.to_status && (
-                                    <span className="text-xs text-secondary">
-                                        {t(`${labels}.${event.from_status}`)}
-                                        {' → '}
-                                        {t(`${labels}.${event.to_status}`)}
+                                    <span className="text-sm text-secondary">
+                                        {t('invoices.status_change', {
+                                            from: t(`${labels}.${event.from_status}`),
+                                            to: t(`${labels}.${event.to_status}`),
+                                        })}
                                     </span>
                                 )}
                             </div>
